@@ -51,6 +51,8 @@ data class RewardDraft(
     val name: String,
     val description: String,
     val cost: String,
+    /** One of the fixed set, as picked; empty for none. */
+    val emoji: String = "",
 ) {
     private val trimmedName: String get() = name.trim()
     private val trimmedDescription: String get() = description.trim()
@@ -67,7 +69,7 @@ data class RewardDraft(
     fun toNewReward(): NewReward? {
         val value = costValue ?: return null
         if (problems.isNotEmpty() || trimmedDescription.length > REWARD_DESCRIPTION_MAX_LENGTH) return null
-        return NewReward(trimmedName, trimmedDescription, value)
+        return NewReward(trimmedName, trimmedDescription, value, emoji)
     }
 
     /** What changed from [reward], null while the draft can't be saved; empty changes when nothing did. */
@@ -77,13 +79,14 @@ data class RewardDraft(
             name = saved.name.takeIf { it != reward.name },
             description = saved.description.takeIf { it != reward.description },
             cost = saved.cost.takeIf { it != reward.cost },
+            emoji = saved.emoji.takeIf { it != reward.emoji },
         )
     }
 
     companion object {
         val Empty: RewardDraft = RewardDraft(name = "", description = "", cost = "")
 
-        fun of(reward: Reward): RewardDraft = RewardDraft(reward.name, reward.description, reward.cost.toString())
+        fun of(reward: Reward): RewardDraft = RewardDraft(reward.name, reward.description, reward.cost.toString(), reward.emoji)
     }
 }
 

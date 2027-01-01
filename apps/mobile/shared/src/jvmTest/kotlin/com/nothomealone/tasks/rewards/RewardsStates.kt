@@ -38,10 +38,10 @@ object RewardsStates {
     val parent: RewardsViewer = RewardsViewer(ANNA, MemberRole.Parent)
     val child: RewardsViewer = RewardsViewer(OLA, MemberRole.Child)
 
-    val film = Reward("film", "Pick Friday's film", "", 30, active = true)
+    val film = Reward("film", "Pick Friday's film", "", 30, active = true, emoji = "🎬")
     val later = Reward("later", "Stay up 30 minutes later", "On a Friday or a Saturday", 40, active = true)
-    val iceCream = Reward("ice-cream", "Ice-cream trip", "", 50, active = true)
-    val sleepover = Reward("sleepover", "Sleepover with Zosia", "", 120, active = true)
+    val iceCream = Reward("ice-cream", "Ice-cream trip", "", 50, active = true, emoji = "🍦")
+    val sleepover = Reward("sleepover", "Sleepover with Zosia", "", 120, active = true, emoji = "🛌")
     val dessert = Reward("dessert", "Extra dessert", "", 15, active = false)
 
     /** The active rewards, as the server lists them to Ola. */
@@ -56,7 +56,8 @@ object RewardsStates {
 
     val screenTime = purchase("screen-time", "Extra screen time", 25, OLA, PurchaseStatus.Waiting, "2026-12-12T15:00:00Z")
     val cinema = purchase("cinema", "Trip to the cinema", 60, JAN, PurchaseStatus.Waiting, "2026-12-19T10:00:00Z")
-    val olasFilm = purchase("olas-film", "Pick Friday's film", 30, OLA, PurchaseStatus.Given, "2026-12-04T17:00:00Z")
+    val olasFilm =
+        purchase("olas-film", "Pick Friday's film", 30, OLA, PurchaseStatus.Given, "2026-12-04T17:00:00Z").copy(rewardEmoji = "🎬")
 
     /** Every purchase, as a Parent sees them. */
     val purchases: List<Purchase> = listOf(cinema, screenTime, olasFilm)

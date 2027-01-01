@@ -239,6 +239,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
       is over the same field, for a family with an AI provider: first for a
       line that reads as a sentence, more than three words or one with a comma,
       where the arrow says it; last for a shorter one, where the arrow adds it.
+      The row of what the arrow will do is marked.
       It says who the text is sent to. Reading it, what it suggests, and each
       suggestion's own panel trade places in the dock. Nothing is added before
       "Add 3". A suggestion that needs a choice, such as who "Kasia" is, turns
@@ -492,7 +493,7 @@ and [the controls](ui-guidelines.md#4-options-details-and-forms-open-from-the-do
 | SaidRow, TimelineRow, WorkStepRow                                              | Foundation                           | a comment; a step of a day; a step of the app's own work                                       |
 | ReorderableRows, DragHandle                                                    | Foundation                           | rows to put in order                                                                           |
 | SwapTiles, SwapPlace                                                           | Foundation                           | tiles and tabs that trade places by dragging or taps, in an edit mode                          |
-| SectionTitle, SectionMoreRow, SectionedList                                    | Unstyled `Button`                    | folds; shows 5 rows, then "9 more in Produce"; loads more while scrolling                      |
+| SectionTitle, SectionMoreRow, SectionedList                                    | Unstyled `Button`                    | folds; shows 5 rows, then "9 more in Bought"; loads more while scrolling                       |
 | ChoiceChip, ActiveFilterChip, AddMoreChip, TryAgainChip, PlaceChip, PersonChip | Foundation                           | in a `ChipRow` that scrolls or a `ChipGroup` that wraps                                        |
 | ColourTiles                                                                    | Foundation                           | a colour to pick, or none                                                                      |
 | SegmentedControl                                                               | Unstyled `RadioGroup`                | two or three choices                                                                           |

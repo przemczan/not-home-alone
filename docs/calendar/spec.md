@@ -414,7 +414,7 @@ may not do isn't shown.
   Today: outlined where a family event is filled, with the rss icon and the
   calendar's name, which screen readers read too. The phone's month marks them
   with a hollow square instead of a dot, and a phone's week shows only the
-  outline and icon. An event whose calendar isn't known, as when the list didn't
+  title, outline and icon. An event whose calendar isn't known, as when the list didn't
   load, is outlined in grey as "Outside calendar".
 - **One opens** in place, in a dialog or sheet that can only be read: its
   calendar, time, place and description. It has no address of its own.
@@ -459,6 +459,9 @@ permissions, in the app's [new design](../mobile-app/design/new-design.html).
   nothing is planned. The handle under the dates opens the month; Month, Week and Day are
   in the options too. A sideways swipe moves on, and pulling down loads the range
   again. The view, the day and the member filter are kept on the phone.
+- **The week's blocks** show a short title over the faces of who takes part, or
+  the title alone where the event is too short for both. Two side by side are
+  too narrow for words, so they show initials or the outside calendar's icon.
 - **The dock's field** finds events, asking the server for those the phone
   doesn't hold ([Search](#search)), and for those who may edit adds one, all day,
   on the picked day. Offline it is greyed and says to add when online.

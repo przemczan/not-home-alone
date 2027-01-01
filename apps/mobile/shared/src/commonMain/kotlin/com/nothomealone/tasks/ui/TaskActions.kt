@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.nothomealone.auth.MemberRole
+import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.resources.Res
@@ -20,6 +21,7 @@ import com.nothomealone.resources.tasks_toast_added
 import com.nothomealone.resources.tasks_toast_approved_no_points
 import com.nothomealone.resources.tasks_toast_done_waiting
 import com.nothomealone.resources.tasks_toast_mobile_approved
+import com.nothomealone.resources.tasks_toast_mobile_approved_all
 import com.nothomealone.resources.tasks_toast_sent_back
 import com.nothomealone.resources.tasks_toast_undo
 import com.nothomealone.tasks.data.MarkedDone
@@ -84,6 +86,12 @@ sealed interface TaskNotice {
         val offersUndo: Boolean,
     ) : TaskNotice
 
+    /** A Parent approved [tasks] at once: how many, with Undo for the [undoable] ones, which opens each again. */
+    data class ApprovedAll(
+        val tasks: List<Task>,
+        val undoable: List<Task>,
+    ) : TaskNotice
+
     /** A Parent sent [task] back, open again with their reason. */
     data class SentBack(
         val task: Task,
@@ -115,7 +123,8 @@ sealed interface TaskNotice {
  * lists keep its row in place, struck through, until it goes. One opened again stays there too, as open, until they
  * loaded again with it. A task being marked done or opened
  * again is in [marking] until the server answers, so its tick waits rather than race it, as the web's does. A
- * task being approved or sent back is in [deciding] until the server answers.
+ * task being sent back is in [deciding] until the server answers, and one being approved until the open lists loaded
+ * again without it, so its circle never shows unticked in between.
  */
 class TaskActions(
     private val repository: TasksRepository,
@@ -135,7 +144,7 @@ class TaskActions(
     /** The ids of the tasks being marked done or opened again here, while the server hasn't answered: their ticks wait. */
     val marking: StateFlow<Set<String>> = markingState.asStateFlow()
 
-    /** The ids of the tasks a Parent is approving or sending back here, while the server hasn't answered. */
+    /** The ids of the tasks a Parent is approving or sending back here, until that is done: their circles wait. */
     val deciding: StateFlow<Set<String>> = decidingState.asStateFlow()
 
     /** Ticks [task] at once and marks it done; a failure unticks it and says why. */
@@ -262,17 +271,54 @@ class TaskActions(
         if (!startDeciding(task)) return
         scope.launch {
             try {
-                val approved = repository.approveTask(task.id)
-                val current = viewer.value
-                noticeChannel.send(
-                    TaskNotice.Approved(approved, showsPoints = current.showsPoints, offersUndo = current.mayUndoDone(approved)),
-                )
+                noticeChannel.send(approvedNotice(repository.approveTask(task.id)))
+                repository.refreshTasks(TaskView.All)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 failed(task, error)
             } finally {
                 decidingState.update { it - task.id }
+            }
+        }
+    }
+
+    private fun approvedNotice(approved: Task): TaskNotice {
+        val current = viewer.value
+        return TaskNotice.Approved(approved, showsPoints = current.showsPoints, offersUndo = current.mayUndoDone(approved))
+    }
+
+    /**
+     * Approves [tasks] one after another and says it once, with one Undo for them all. One the server refuses doesn't
+     * stop the others, but a server that can't be reached does. What failed is said once, after what was approved.
+     */
+    fun approveAll(tasks: List<Task>) {
+        val deciding = tasks.filter(::startDeciding)
+        if (deciding.isEmpty()) return
+        scope.launch {
+            val approved = mutableListOf<Task>()
+            val refused = mutableListOf<Pair<Task, Exception>>()
+            try {
+                for (task in deciding) {
+                    try {
+                        approved += repository.approveTask(task.id)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        refused += task to error
+                        if (error !is ApiProblemException) break
+                    }
+                }
+                when (approved.size) {
+                    0 -> Unit
+                    1 -> noticeChannel.send(approvedNotice(approved.single()))
+                    else -> noticeChannel.send(TaskNotice.ApprovedAll(approved, undoable = approved.filter(viewer.value::mayUndoDone)))
+                }
+                // One that another Parent decided on first loads the lists again, so it goes before any other failure.
+                (refused.firstOrNull { it.second.isStateChanged() } ?: refused.firstOrNull())?.let { (task, error) -> failed(task, error) }
+                if (approved.isNotEmpty()) repository.refreshTasks(TaskView.All)
+            } finally {
+                decidingState.update { ids -> ids - deciding.map(Task::id).toSet() }
             }
         }
     }
@@ -417,6 +463,11 @@ fun taskNoticeText(
             }
         }
 
+        is TaskNotice.ApprovedAll -> {
+            val count = notice.tasks.size
+            ResourceText.Plural(Res.plurals.tasks_toast_mobile_approved_all, count, listOf(ResourceText.Plain(count.toString())))
+        }
+
         is TaskNotice.SentBack -> {
             ResourceText.Single(Res.string.tasks_toast_sent_back, listOf(ResourceText.Plain(notice.task.title)))
         }
@@ -468,14 +519,15 @@ fun TaskNotices(
                 val text = taskNoticeText(notice) { currentMembers[it]?.displayName }.resolve(environment)
                 val undone =
                     when (notice) {
-                        is TaskNotice.Done -> notice.task.takeIf { notice.offersUndo }
-                        is TaskNotice.Approved -> notice.task.takeIf { notice.offersUndo }
-                        else -> null
+                        is TaskNotice.Done -> listOf(notice.task).filter { notice.offersUndo }
+                        is TaskNotice.Approved -> listOf(notice.task).filter { notice.offersUndo }
+                        is TaskNotice.ApprovedAll -> notice.undoable
+                        else -> emptyList()
                     }
                 try {
-                    val undoLabel = undone?.let { getString(environment, Res.string.tasks_toast_undo) }
-                    if (snackbar.show(text, actionLabel = undoLabel) == SnackbarResult.ActionPerformed && undone != null) {
-                        actions.undoDone(undone)
+                    val undoLabel = if (undone.isEmpty()) null else getString(environment, Res.string.tasks_toast_undo)
+                    if (snackbar.show(text, actionLabel = undoLabel) == SnackbarResult.ActionPerformed) {
+                        undone.forEach(actions::undoDone)
                     }
                 } finally {
                     when (notice) {

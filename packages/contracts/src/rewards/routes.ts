@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineRoute, noContent } from "../route.ts";
 import { taskIdSchema } from "../tasks/routes.ts";
+import { isRewardEmoji } from "./reward-emoji.ts";
 
 /** The module's key, which its routes, events and translation namespace carry. */
 export const REWARDS_MODULE_KEY = "rewards";
@@ -36,6 +37,12 @@ export const rewardCostSchema = z
   .min(1)
   .max(REWARD_COST_MAX)
   .describe("What the reward costs, in points: 1–10,000.");
+export const rewardEmojiSchema = z
+  .string()
+  .refine((emoji) => emoji === "" || isRewardEmoji(emoji), {
+    message: "The emoji isn't one a reward can have.",
+  })
+  .describe("The reward's emoji, one of the app's fixed set; empty for none.");
 
 export const rewardSchema = z
   .strictObject({
@@ -43,6 +50,7 @@ export const rewardSchema = z
     name: z.string().describe("The reward's name."),
     description: z.string().describe("What the reward is; empty for none."),
     cost: z.int().describe("What the reward costs, in points."),
+    emoji: z.string().optional().describe("The reward's emoji; left out for none."),
     active: z
       .boolean()
       .describe("Whether members may buy it; a switched-off reward shows only to Parents."),
@@ -68,6 +76,7 @@ export const createRewardSchema = z
       .optional()
       .describe("What the reward is; empty by default."),
     cost: rewardCostSchema,
+    emoji: rewardEmojiSchema.optional(),
   })
   .describe("The new reward, active.");
 export type CreateReward = z.infer<typeof createRewardSchema>;
@@ -79,6 +88,7 @@ export const changeRewardSchema = z
     cost: rewardCostSchema
       .optional()
       .describe("The new cost; purchases already made keep what they cost."),
+    emoji: rewardEmojiSchema.optional(),
     active: z.boolean().optional().describe("Switches the reward on, true, or off, false."),
   })
   .describe("What changes; a field left out stays as it is.");
@@ -99,6 +109,10 @@ export const purchaseSchema = z
       .optional()
       .describe("The reward bought, while it still exists; left out once it is deleted."),
     rewardName: z.string().describe("The reward's name when it was bought."),
+    rewardEmoji: z
+      .string()
+      .optional()
+      .describe("The reward's emoji when it was bought; left out for none."),
     points: z.int().describe("The points it cost when it was bought, taken from the buyer."),
     memberId: memberIdSchema.describe("The member who bought it."),
     status: purchaseStatusSchema,
@@ -290,7 +304,7 @@ export const rewardsRoutes = {
     path: "/api/v1/rewards/:rewardId",
     operationId: "changeReward",
     description:
-      "Changes a reward's name, description or cost, or switches it off or on. Only a Parent may; purchases already made keep the name and cost they had.",
+      "Changes a reward's name, description, cost or emoji, or switches it off or on. Only a Parent may; purchases already made keep the name, cost and emoji they had.",
     module: REWARDS_MODULE_KEY,
     access: "view",
     request: { params: rewardParams, body: changeRewardSchema },
@@ -301,7 +315,7 @@ export const rewardsRoutes = {
     path: "/api/v1/rewards/:rewardId",
     operationId: "deleteReward",
     description:
-      "Deletes a reward. Only a Parent may. Its purchases stay, with their name and cost, and one still waiting may still be given or turned down.",
+      "Deletes a reward. Only a Parent may. Its purchases stay, with their name, cost and emoji, and one still waiting may still be given or turned down.",
     module: REWARDS_MODULE_KEY,
     access: "view",
     request: { params: rewardParams },

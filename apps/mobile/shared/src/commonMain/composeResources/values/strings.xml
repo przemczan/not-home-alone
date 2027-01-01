@@ -4868,6 +4868,7 @@
   <string name="location_phone_your_location_on_nobody">Location on · nobody sees you</string>
   <string name="location_phone_your_location_outside_family">Outside the family</string>
   <string name="location_phone_your_location_paused_until">Your location is paused until %1$s</string>
+  <string name="location_phone_your_location_places_and_reminders">Places and reminders</string>
   <plurals name="location_phone_your_location_still_sends_both">
     <item quantity="one">Your phone still sends for %1$d reminder and integrations.</item>
     <item quantity="other">Your phone still sends for %1$d reminders and integrations.</item>
@@ -6245,6 +6246,32 @@
   <string name="notifications_webhook_switched_off_title">A webhook was switched off</string>
   <string name="notifications_webhooks_to_set_up_again_body">They were told who is home, which has ended: %1$s. Open Settings › Integrations to choose their events again.</string>
   <string name="notifications_webhooks_to_set_up_again_title">Webhooks must be set up again</string>
+  <string name="rewards_emoji_label">Emoji</string>
+  <string name="rewards_emoji_names_art">Art</string>
+  <string name="rewards_emoji_names_bicycle">Bicycle</string>
+  <string name="rewards_emoji_names_board_game">Board game</string>
+  <string name="rewards_emoji_names_books">Books</string>
+  <string name="rewards_emoji_names_camping">Camping</string>
+  <string name="rewards_emoji_names_clothes">Clothes</string>
+  <string name="rewards_emoji_names_doughnut">Doughnut</string>
+  <string name="rewards_emoji_names_film">Film</string>
+  <string name="rewards_emoji_names_football">Football</string>
+  <string name="rewards_emoji_names_ice_cream">Ice cream</string>
+  <string name="rewards_emoji_names_late_evening">Late evening</string>
+  <string name="rewards_emoji_names_lollipop">Sweets</string>
+  <string name="rewards_emoji_names_money">Money</string>
+  <string name="rewards_emoji_names_phone">Phone</string>
+  <string name="rewards_emoji_names_pizza">Pizza</string>
+  <string name="rewards_emoji_names_popcorn">Popcorn</string>
+  <string name="rewards_emoji_names_puzzle">Puzzle</string>
+  <string name="rewards_emoji_names_roller_coaster">Roller coaster</string>
+  <string name="rewards_emoji_names_sleepover">Sleepover</string>
+  <string name="rewards_emoji_names_swimming">Swimming</string>
+  <string name="rewards_emoji_names_television">Television</string>
+  <string name="rewards_emoji_names_toy">Toy</string>
+  <string name="rewards_emoji_names_video_game">Video game</string>
+  <string name="rewards_emoji_names_zoo">Zoo</string>
+  <string name="rewards_emoji_none">No emoji</string>
   <string name="rewards_errors_failed">That didn't work. Try again.</string>
   <string name="rewards_errors_forbidden">Only a Parent can do that.</string>
   <string name="rewards_mobile_add_typed">Add “%1$s” as a reward</string>
@@ -6278,8 +6305,8 @@
   </plurals>
   <string name="rewards_mobile_child_none_within_reach">No reward you can buy yet</string>
   <plurals name="rewards_mobile_child_waiting">
-    <item quantity="one">%1$s point waits for a Parent</item>
-    <item quantity="other">%1$s points wait for a Parent</item>
+    <item quantity="one">%1$s more point on the way</item>
+    <item quantity="other">%1$s more points on the way</item>
   </plurals>
   <plurals name="rewards_mobile_child_within_reach">
     <item quantity="one">%1$d reward you can buy</item>
@@ -7033,6 +7060,8 @@
   <string name="tasks_list_loading">Loading the tasks</string>
   <string name="tasks_list_mobile_add">Add a task</string>
   <string name="tasks_list_mobile_add_typed">Add “%1$s” to your tasks</string>
+  <string name="tasks_list_mobile_approve_all">Approve all</string>
+  <string name="tasks_list_mobile_approve_task">Approve %1$s</string>
   <string name="tasks_list_mobile_approved_by">Approved by %1$s</string>
   <string name="tasks_list_mobile_done_by">%1$s · done %2$s</string>
   <string name="tasks_list_mobile_done_by_you">Done by you, %1$s</string>
@@ -7056,12 +7085,12 @@
   <string name="tasks_list_mobile_status_overdue">%1$s overdue</string>
   <string name="tasks_list_mobile_status_to_approve">%1$s to approve</string>
   <string name="tasks_list_mobile_status_today">%1$s today</string>
-  <string name="tasks_list_mobile_status_waiting">%1$s waiting for a Parent</string>
+  <string name="tasks_list_mobile_status_waiting">%1$s for a Parent to check</string>
   <string name="tasks_list_mobile_steps">%1$s of %2$s steps</string>
   <string name="tasks_list_mobile_this_week">This week</string>
   <string name="tasks_list_mobile_waiting">Waiting</string>
   <string name="tasks_list_mobile_waiting_for_approval">Waiting for your approval</string>
-  <string name="tasks_list_mobile_waiting_for_parent">Waiting for a Parent</string>
+  <string name="tasks_list_mobile_waiting_for_parent">Done, a Parent will take a look</string>
   <string name="tasks_list_mobile_waiting_for_you">Waiting for you</string>
   <string name="tasks_list_mobile_yours">Yours</string>
   <string name="tasks_list_new_task">New task</string>
@@ -7250,16 +7279,20 @@
   <string name="tasks_task_undo">Undo</string>
   <string name="tasks_task_undo_done">Undo done</string>
   <string name="tasks_task_unknown_member">someone no longer in the family</string>
-  <string name="tasks_task_waiting_for_parent">Waiting for a Parent's approval</string>
+  <string name="tasks_task_waiting_for_parent">A Parent will take a look</string>
   <string name="tasks_task_waiting_for_you">Waiting for your approval</string>
   <string name="tasks_toast_added">%1$s added.</string>
   <string name="tasks_toast_approved">%1$s approved. %2$s points added to %3$s.</string>
   <string name="tasks_toast_approved_no_points">%1$s approved.</string>
   <string name="tasks_toast_done">%1$s done.</string>
-  <string name="tasks_toast_done_waiting">%1$s marked done. It waits for a Parent's approval.</string>
+  <string name="tasks_toast_done_waiting">%1$s marked done. A Parent will take a look.</string>
   <plurals name="tasks_toast_mobile_approved">
     <item quantity="one">Approved: %1$s point for %2$s</item>
     <item quantity="other">Approved: %1$s points for %2$s</item>
+  </plurals>
+  <plurals name="tasks_toast_mobile_approved_all">
+    <item quantity="one">%1$d task approved</item>
+    <item quantity="other">%1$d tasks approved</item>
   </plurals>
   <string name="tasks_toast_saved">Changes saved.</string>
   <string name="tasks_toast_sent_back">%1$s sent back.</string>

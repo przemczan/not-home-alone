@@ -108,7 +108,10 @@ internal fun sayingTypedOf(
     )
 }
 
-/** Over the field while the member types: saying the line, where they may ([saying]), and what it can become by hand. */
+/**
+ * Over the field while the member types: saying the line, where they may ([saying]), and what it can become by hand.
+ * The one the dock's arrow does is marked: saying it where that comes first, else the first of [choices].
+ */
 @Composable
 internal fun typedPanel(
     typed: TypedText,
@@ -132,9 +135,15 @@ internal fun typedPanel(
         } else {
             PanelTitle(title)
         }
-        choices.forEach { choice ->
-            val become = choice.typed ?: return@forEach
-            OptionRow(text = become.label, icon = choice.adding.icon, onClick = { typed.add(text, become) })
+        val arrowSays = saying?.first == true
+        choices.forEachIndexed { index, choice ->
+            val become = choice.typed ?: return@forEachIndexed
+            OptionRow(
+                text = become.label,
+                icon = choice.adding.icon,
+                arrowDoes = index == 0 && !arrowSays,
+                onClick = { typed.add(text, become) },
+            )
         }
         if (saying != null && !saysFirst) SayRow(saying, text)
     }
@@ -149,6 +158,7 @@ private fun SayRow(
     icon = Res.drawable.ic_quote,
     supporting = saying.supporting,
     enabled = saying.enabled,
+    arrowDoes = saying.first && saying.enabled,
     onClick = { saying.say(text) },
 )
 

@@ -1191,7 +1191,8 @@
         "both_one": "Your phone still sends for {{count}} reminder and integrations.",
         "both_other": "Your phone still sends for {{count}} reminders and integrations."
       },
-      "outsideFamily": "Outside the family"
+      "outsideFamily": "Outside the family",
+      "placesAndReminders": "Places and reminders"
     }
   },
   "places": {

@@ -43,10 +43,10 @@ export class SqliteRewardRepository implements RewardRepository {
   }
 
   saveReward(reward: Reward): void {
-    const { id, familyId, name, description, cost, active } = reward;
+    const { id, familyId, name, description, cost, emoji, active } = reward;
     this.#db
       .update(taskRewards)
-      .set({ name, description, cost, active })
+      .set({ name, description, cost, emoji, active })
       .where(and(eq(taskRewards.familyId, familyId), eq(taskRewards.id, id)))
       .run();
   }

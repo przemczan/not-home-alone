@@ -16,9 +16,10 @@ events stand next to members' events. A filled one would read as someone's.
 ## Decision
 
 - **Outside events are drawn with an outline**, the rss icon and the calendar's
-  name, in every view and on Today. A week's block has room only for the outline
-  and the icon, and a screen reader says the name. A date in the month has only
-  a hollow square, and the day's events are listed under the grid.
+  name, in every view and on Today. A week's block has room only for the outline,
+  the event's title and the icon, and a screen reader says the calendar's name. A
+  date in the month has only a hollow square, and the day's events are listed
+  under the grid.
 - **The calendar's mark is a square** with the rss icon, where a member's round
   face would be.
 - **The same eight colours stay available.** The rule is about a calendar's mark

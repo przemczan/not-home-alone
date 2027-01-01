@@ -38,6 +38,7 @@ import kotlinx.serialization.encoding.*
  * @param status A Child's purchase `waiting` for a Parent; `given`, handed over, as a Parent's purchase is at once; or `turned-down`, its points given back.
  * @param boughtAt When it was bought.
  * @param rewardId The reward bought, while it still exists; left out once it is deleted.
+ * @param rewardEmoji The reward's emoji when it was bought; left out for none.
  * @param decidedBy The Parent who gave it or turned it down; left out while it waits.
  * @param decidedAt When it was given or turned down; left out while it waits.
  */
@@ -65,6 +66,9 @@ data class GivePurchase200Response (
 
     /* The reward bought, while it still exists; left out once it is deleted. */
     @SerialName(value = "rewardId") val rewardId: kotlin.String? = null,
+
+    /* The reward's emoji when it was bought; left out for none. */
+    @SerialName(value = "rewardEmoji") val rewardEmoji: kotlin.String? = null,
 
     /* The Parent who gave it or turned it down; left out while it waits. */
     @SerialName(value = "decidedBy") val decidedBy: kotlin.String? = null,

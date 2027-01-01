@@ -27,6 +27,7 @@ import com.nothomealone.calendar.view.CalendarView
 import com.nothomealone.calendar.view.MemberFilter
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.shell.mainTabs
+import com.nothomealone.ui.components.WithFontScale
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.ThemeMode
 import io.github.takahirom.roborazzi.captureRoboImage
@@ -67,6 +68,9 @@ class CalendarScreenshotTest {
         date: LocalDate,
     ): CalendarUiState = CalendarStates.state(view, date, items = CalendarStates.items + CalendarStates.outsideItems)
 
+    private val polishWeek =
+        CalendarStates.state(CalendarView.Week, date = CalendarStates.today, items = CalendarStates.withPolishTitles)
+
     /** What "bir" finds in December. */
     private val foundEvents =
         (CalendarStates.state(CalendarView.Month).events as LoadState.Content)
@@ -88,6 +92,8 @@ class CalendarScreenshotTest {
         mapOf(
             "10.1-month" to scene(CalendarStates.state(CalendarView.Month)),
             "10.2-week" to scene(CalendarStates.state(CalendarView.Week, date = CalendarStates.today)),
+            "10.2-week-polish-titles" to scene(polishWeek),
+            "10.2-week-polish-titles-text-200" to { WithFontScale(2f) { scene(polishWeek)() } },
             "10.3-day" to scene(CalendarStates.state(CalendarView.Day)),
             "10.4-agenda" to scene(agenda),
             "10.4-agenda-empty" to scene(agenda.copy(events = LoadState.Content(emptyList(), FakeCalendarRepository.LOADED_AT))),

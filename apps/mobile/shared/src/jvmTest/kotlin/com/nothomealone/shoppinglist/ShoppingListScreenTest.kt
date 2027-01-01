@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -54,6 +55,7 @@ import com.nothomealone.shoppinglist.ui.ShoppingNotices
 import com.nothomealone.shoppinglist.ui.rememberListItemActions
 import com.nothomealone.ui.components.AboveDock
 import com.nothomealone.ui.components.SNACKBAR_WITH_ACTION_DURATION_MILLIS
+import com.nothomealone.ui.components.assertMinimumTouchTarget
 import com.nothomealone.ui.components.hasRole
 import com.nothomealone.ui.components.rememberSnackbarHostState
 import com.nothomealone.ui.theme.NhaTheme
@@ -335,15 +337,24 @@ class ShoppingListScreenTest {
         }
 
     @Test
-    fun aLongCategoryFoldsAfterFiveItems() =
+    fun onlyBoughtFoldsNeverWhatIsStillToBuy() =
         runComposeUiTest {
-            showList(ShoppingStates.listState(items = List(7) { ShoppingStates.item("n$it", "Item $it", Category.Dairy) }))
-            onNode(button("Item 4")).assertExists()
-            assertGone("Item 5")
-
-            tap("2 more in Dairy")
+            val toBuy = List(7) { ShoppingStates.item("n$it", "Item $it", Category.Dairy) }
+            val bought = List(7) { ShoppingStates.item("b$it", "Bought $it", Category.Dairy, bought = true) }
+            showList(ShoppingStates.listState(items = toBuy + bought))
 
             scrollToRow("Item 6")
+            assertGone("2 more in Dairy")
+            scrollToRow("2 more in Bought")
+        }
+
+    @Test
+    fun aOneLineItemIs56DpHighAndItsCircleStillAFullTouchTarget() =
+        runComposeUiTest {
+            showList(ShoppingStates.listState(items = listOf(ShoppingStates.item("n1", "Cheese", Category.Dairy))))
+
+            onNode(button("Cheese")).assertHeightIsEqualTo(56.dp)
+            onNode(checkbox("Cheese")).assertMinimumTouchTarget()
         }
 
     @Test

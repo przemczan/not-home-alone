@@ -135,6 +135,22 @@ object CalendarStates {
             ),
         )
 
+    /** [items] with the long words of Polish titles in Christmas week, which a week's narrow days must hold. */
+    val withPolishTitles: List<CalendarItem> =
+        mapOf(
+            "piano" to "Lekcja fortepianu",
+            "swimming" to "Basen",
+            "dentist" to "Dentysta",
+            "parents" to "Wywiadówka",
+            "wigilia" to "Wigilia u babci",
+            "ballet" to "Balet",
+            "cake" to "Odebrać tort",
+            "party" to "Urodziny Oli",
+            "lunch" to "Niedzielny obiad u dziadków",
+        ).let { titles ->
+            items.map { item -> if (item is CalendarItem.Occurrence) item.copy(title = titles[item.eventId] ?: item.title) else item }
+        }
+
     /** School, shared, and Work, Anna's own. */
     val outsideCalendars: List<OutsideCalendar> =
         listOf(outsideCalendar(), outsideCalendar(id = "work", name = "Work", colour = "violet", private = true))

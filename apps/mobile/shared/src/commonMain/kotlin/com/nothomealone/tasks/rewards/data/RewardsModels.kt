@@ -74,6 +74,8 @@ data class Reward(
     val cost: Int,
     /** Whether members may buy it; a switched-off reward shows only to Parents. */
     val active: Boolean,
+    /** One of the fixed set, `rewardEmoji`; empty for none. */
+    val emoji: String = "",
 )
 
 /** A new reward, made active. */
@@ -81,6 +83,8 @@ data class NewReward(
     val name: String,
     val description: String,
     val cost: Int,
+    /** Empty for none. */
+    val emoji: String = "",
 )
 
 /** What changes in a reward; a field left null stays as it is. */
@@ -89,6 +93,8 @@ data class RewardChanges(
     val description: String? = null,
     val cost: Int? = null,
     val active: Boolean? = null,
+    /** Empty takes it off. */
+    val emoji: String? = null,
 )
 
 enum class PurchaseStatus(
@@ -123,6 +129,8 @@ data class Purchase(
     val boughtAt: Instant,
     val decidedBy: String?,
     val decidedAt: Instant?,
+    /** The reward's emoji when it was bought; empty for none. */
+    val rewardEmoji: String = "",
 )
 
 /** packages/contracts/src/rewards/routes.ts: the limits the forms keep to. */

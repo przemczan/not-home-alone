@@ -67,7 +67,7 @@ class TaskTextTest {
             val waiting = task(status = TaskStatus.WaitingForApproval)
 
             assertEquals(
-                "Take the bins out marked done. It waits for a Parent's approval.",
+                "Take the bins out marked done. A Parent will take a look.",
                 taskNoticeText(TaskNotice.Done(waiting, offersUndo = true)).inLanguage("en"),
             )
         }

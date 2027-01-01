@@ -87,6 +87,9 @@ class RewardsRulesTest {
         assertEquals(RewardChanges(), RewardDraft.of(reward).changesFrom(reward))
         assertEquals(RewardChanges(cost = 40), RewardDraft.of(reward).copy(cost = "40").changesFrom(reward))
         assertEquals(RewardChanges(name = "Film", description = ""), RewardDraft("Film", "", "30").changesFrom(reward))
+        assertEquals(RewardChanges(emoji = "🎬"), RewardDraft.of(reward).copy(emoji = "🎬").changesFrom(reward))
+        val film = reward.copy(emoji = "🎬")
+        assertEquals(RewardChanges(emoji = ""), RewardDraft.of(film).copy(emoji = "").changesFrom(film))
         assertNull(RewardDraft("", "", "30").changesFrom(reward))
     }
 

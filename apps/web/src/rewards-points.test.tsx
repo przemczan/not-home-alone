@@ -207,7 +207,7 @@ describe("a task waiting for approval", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Feed the cat" })).toBeVisible();
     expect(screen.getByText("Waiting for approval")).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Waiting for a Parent's approval" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "A Parent will take a look" })).toBeVisible();
     // The Child sees the points approving adds, which are theirs.
     expect(
       await screen.findByText(/^Ben marked it done .+\. Approving adds 10 points\.$/),

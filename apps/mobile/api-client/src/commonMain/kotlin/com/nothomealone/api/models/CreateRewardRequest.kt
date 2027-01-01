@@ -34,6 +34,7 @@ import kotlinx.serialization.encoding.*
  * @param name The reward's name, 1–80 characters once trimmed.
  * @param cost What the reward costs, in points: 1–10,000.
  * @param description What the reward is; empty by default.
+ * @param emoji The reward's emoji, one of the app's fixed set; empty for none.
  */
 @Serializable
 
@@ -46,7 +47,10 @@ data class CreateRewardRequest (
     @SerialName(value = "cost") @Required val cost: kotlin.Int,
 
     /* What the reward is; empty by default. */
-    @SerialName(value = "description") val description: kotlin.String? = null
+    @SerialName(value = "description") val description: kotlin.String? = null,
+
+    /* The reward's emoji, one of the app's fixed set; empty for none. */
+    @SerialName(value = "emoji") val emoji: kotlin.String? = null
 
 ) {
 

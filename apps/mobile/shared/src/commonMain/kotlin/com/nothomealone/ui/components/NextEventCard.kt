@@ -29,9 +29,12 @@ import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
 
+/** The title is what the card is for, so it isn't cut to one line as a row's is. */
+private const val TITLE_LINES = 2
+
 /**
  * The next event on Today, the only card in the app (docs/mobile-app/ui-guidelines.md, section 1): how soon
- * it is ([startsIn], such as "In 49 minutes"), its [title], then its time and place ([details]) and who takes part,
+ * it is ([startsIn], such as "In 49 minutes"), its [title] on up to two lines, then its time and place ([details]) and who takes part,
  * or in their place the [mark] of the outside calendar it comes from.
  */
 @Composable
@@ -84,7 +87,7 @@ fun NextEventCard(
                 text = title,
                 style = NhaTheme.typography.pageTitle.copy(fontSize = NhaFontSize.text2xl),
                 color = colors.foreground,
-                maxLines = 1,
+                maxLines = TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = NhaSpacing.space2Point5),
             )

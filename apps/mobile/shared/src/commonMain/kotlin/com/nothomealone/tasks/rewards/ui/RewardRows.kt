@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.nothomealone.resources.Res
-import com.nothomealone.resources.ic_gift
 import com.nothomealone.resources.rewards_mobile_bought_by
 import com.nothomealone.resources.rewards_mobile_child_line
 import com.nothomealone.resources.rewards_mobile_child_line_back
@@ -21,7 +20,6 @@ import com.nothomealone.text.shortMomentText
 import com.nothomealone.today.greetingName
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.AvatarSize
-import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.RowArrow
 import com.nothomealone.ui.components.ScreenRow
 import com.nothomealone.ui.theme.memberColor
@@ -82,7 +80,7 @@ internal fun MemberPointsRow(
     )
 }
 
-/** A reward and its cost; a switched-off one says so, and one a Child can't afford how many more points it needs. */
+/** A reward and its cost; a switched-off one says so, and one a Child can't afford how many more points it needs, with a bar. */
 @Composable
 internal fun RewardRow(
     reward: Reward,
@@ -90,16 +88,18 @@ internal fun RewardRow(
     onOpen: () -> Unit,
     tag: String = "reward",
 ) {
+    val collecting = reward.active && !uiState.managing && !canAfford(uiState.ownTotal, reward.cost)
     ScreenRow(
         title = reward.name,
         supporting =
             when {
                 !reward.active -> stringResource(Res.string.rewards_mobile_off)
-                !uiState.managing && !canAfford(uiState.ownTotal, reward.cost) -> missingText(uiState.ownTotal, reward)
+                collecting -> missingText(uiState.ownTotal, reward)
                 else -> reward.description.ifBlank { null }
             },
         value = pointsText(reward.cost),
-        lead = { LeadTile(Res.drawable.ic_gift) },
+        lead = { RewardTile(reward.emoji) },
+        progress = if (collecting) uiState.ownTotal.toFloat() / reward.cost else null,
         onClick = onOpen,
         modifier = Modifier.testTag("$tag-${reward.id}"),
     )
@@ -122,7 +122,7 @@ internal fun BoughtRow(
                 shortDayAndMonth(day, around.today ?: day),
             ),
         value = stringResource(purchaseStatusText(purchase.status)),
-        lead = { LeadTile(Res.drawable.ic_gift) },
+        lead = { RewardTile(purchase.rewardEmoji) },
         wrap = true,
         modifier = Modifier.testTag("purchase-${purchase.id}"),
     )

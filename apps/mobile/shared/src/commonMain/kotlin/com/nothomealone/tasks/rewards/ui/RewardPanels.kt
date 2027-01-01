@@ -81,6 +81,7 @@ internal class RewardFields(
     val cost = TextFieldState(reward?.cost?.toString().orEmpty())
     val description = TextFieldState(reward?.description.orEmpty())
     var active by mutableStateOf(reward?.active ?: true)
+    var emoji by mutableStateOf(reward?.emoji.orEmpty())
     val scroll = ScrollState(0)
 
     /** Saved once with something wrong, so each field says what. */
@@ -88,7 +89,7 @@ internal class RewardFields(
 
     val about: String = reward?.id ?: NEW_REWARD
 
-    val draft: RewardDraft get() = RewardDraft(name.text.toString(), description.text.toString(), cost.text.toString())
+    val draft: RewardDraft get() = RewardDraft(name.text.toString(), description.text.toString(), cost.text.toString(), emoji)
 
     val changed: Boolean
         get() = draft != (reward?.let(RewardDraft::of) ?: RewardDraft.Empty) || active != (reward?.active ?: true)
@@ -198,6 +199,7 @@ internal fun rewardFormPanel(
             maxLength = REWARD_DESCRIPTION_MAX_LENGTH,
             modifier = Modifier.testTag("reward-form-description"),
         )
+        RewardEmojiPicker(picked = fields.emoji, onPick = { fields.emoji = it })
         OfflineHint(uiState.around.offline)
     }
 }
@@ -294,7 +296,7 @@ internal fun buyPanel(
             )
         },
     ) {
-        PanelTitle(reward.name, supporting = reward.description.ifBlank { null })
+        PanelTitle(reward.name, supporting = reward.description.ifBlank { null }, trailing = { RewardTile(reward.emoji) })
         val cost =
             pluralStringResource(
                 Res.plurals.rewards_mobile_buy_text,
@@ -332,7 +334,7 @@ internal fun shortPanel(
             )
         },
     ) {
-        PanelTitle(reward.name, supporting = reward.description.ifBlank { null })
+        PanelTitle(reward.name, supporting = reward.description.ifBlank { null }, trailing = { RewardTile(reward.emoji) })
         PanelLabel(
             text = pluralStringResource(Res.plurals.rewards_mobile_buy_progress, reward.cost, numberText(total), numberText(reward.cost)),
             value = counted(Res.plurals.rewards_mobile_buy_needed, missing),

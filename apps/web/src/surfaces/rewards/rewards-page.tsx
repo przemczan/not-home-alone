@@ -46,6 +46,7 @@ import {
   type PurchaseDecision,
 } from "../../api/rewards.ts";
 import { problemTypeOf } from "../../shell/errors.ts";
+import { RewardEmojiField } from "./emoji-field.tsx";
 import {
   actionErrorText,
   CountedTitle,
@@ -54,6 +55,7 @@ import {
   MemberAvatar,
   PointsMark,
   RewardsHeader,
+  RewardSymbol,
   useMemberNameOf,
   useOwnTotal,
 } from "./rewards-parts.tsx";
@@ -211,7 +213,14 @@ function WaitingSummary({ purchase }: { readonly purchase: Purchase }) {
     <span className="flex min-w-0 flex-1 basis-48 items-center gap-3">
       <MemberAvatar memberId={purchase.memberId} name={buyer ?? ""} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="type-body font-semibold wrap-anywhere">{purchase.rewardName}</span>
+        <span className="type-body font-semibold wrap-anywhere">
+          {purchase.rewardEmoji === undefined ? null : (
+            <span aria-hidden="true" className="mr-1.5">
+              {purchase.rewardEmoji}
+            </span>
+          )}
+          {purchase.rewardName}
+        </span>
         <span className="flex flex-wrap items-center gap-x-2 type-body-sm text-subtle-foreground">
           <time dateTime={purchase.boughtAt}>
             {buyer === undefined ? date : t("rewards.boughtBy", { name: buyer, date })}
@@ -449,7 +458,7 @@ function RewardCard({
     >
       <div className={cn("flex min-w-0 items-start gap-3", managing && "pr-10")}>
         <IconTile tone={reward.active ? "brand" : "neutral"}>
-          <Icon name="gift" size={20} />
+          <RewardSymbol emoji={reward.emoji} />
         </IconTile>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h3
@@ -767,6 +776,7 @@ function RewardDialog({
   const [name, setName] = useState(reward?.name ?? "");
   const [description, setDescription] = useState(reward?.description ?? "");
   const [costText, setCostText] = useState(reward === undefined ? "" : String(reward.cost));
+  const [emoji, setEmoji] = useState(reward?.emoji ?? "");
   const [checked, setChecked] = useState(false);
   const cost = costOf(costText);
   const nameMissing = name.trim() === "";
@@ -785,6 +795,7 @@ function RewardDialog({
           name: texts.name,
           cost,
           ...(texts.description === "" ? {} : { description: texts.description }),
+          ...(emoji === "" ? {} : { emoji }),
         })
         .then(
           () => {
@@ -799,6 +810,7 @@ function RewardDialog({
       ...(texts.name === reward.name ? {} : { name: texts.name }),
       ...(texts.description === reward.description ? {} : { description: texts.description }),
       ...(cost === reward.cost ? {} : { cost }),
+      ...(emoji === (reward.emoji ?? "") ? {} : { emoji }),
       ...(active === reward.active ? {} : { active }),
     };
     if (Object.keys(changed).length === 0) {
@@ -879,6 +891,7 @@ function RewardDialog({
           <span className="type-body text-muted-foreground">{t("rewards.costUnit")}</span>
         </span>
       </Field>
+      <RewardEmojiField value={emoji} onChange={setEmoji} />
     </FormDialog>
   );
 }
@@ -965,7 +978,7 @@ function OwnPurchase({ purchase }: { readonly purchase: Purchase }) {
   return (
     <>
       <IconTile>
-        <Icon name="shopping-cart" size={20} />
+        <RewardSymbol emoji={purchase.rewardEmoji} />
       </IconTile>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="type-body font-semibold wrap-anywhere">{purchase.rewardName}</span>

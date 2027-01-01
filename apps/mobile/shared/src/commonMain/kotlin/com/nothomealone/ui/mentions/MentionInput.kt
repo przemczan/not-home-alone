@@ -80,6 +80,7 @@ import com.nothomealone.ui.components.AvatarSize
 import com.nothomealone.ui.components.DesignSurface
 import com.nothomealone.ui.components.DisabledAlpha
 import com.nothomealone.ui.components.DockFieldPadding
+import com.nothomealone.ui.components.DockHint
 import com.nothomealone.ui.components.LocalDesignSurface
 import com.nothomealone.ui.components.dockField
 import com.nothomealone.ui.components.largeText
@@ -240,13 +241,17 @@ private fun MentionField(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.text.isEmpty() && placeholder != null) {
-                    Text(
-                        text = placeholder,
-                        style = typography.body,
-                        color = if (inDock) colors.mutedForeground else colors.subtleForeground,
-                        maxLines = if (largeText) 2 else 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (inDock) {
+                        DockHint(placeholder)
+                    } else {
+                        Text(
+                            text = placeholder,
+                            style = typography.body,
+                            color = colors.subtleForeground,
+                            maxLines = if (largeText) 2 else 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 inner()
             }

@@ -411,6 +411,20 @@ describe("rewards", () => {
     });
   });
 
+  it("have an emoji of the fixed set, which a purchase keeps once it is taken off", async () => {
+    const { family, parent, child, reward } = await withReward();
+    const change = (emoji: string) =>
+      call(family, parent, calls.changeReward(reward.id, { emoji }));
+
+    expect(await answered<Reward>(change("🍦"))).toEqual({ ...reward, emoji: "🍦" });
+    const purchase = await bought(family, child, reward.id);
+    expect(purchase.rewardEmoji).toBe("🍦");
+
+    expect(await answered<Reward>(change(""))).toEqual(reward);
+    expect(await purchasesOf(family, child)).toEqual([purchase]);
+    expectProblem(await change("🦖"), 400, problemTypes.validationFailed);
+  });
+
   it("show a Child the active ones only, and a Parent the switched-off ones too, by name", async () => {
     const { family, parent, child, reward } = await withReward();
     const cinema = await answered<Reward>(

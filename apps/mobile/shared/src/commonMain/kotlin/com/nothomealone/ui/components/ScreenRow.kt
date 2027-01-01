@@ -55,11 +55,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_arrow_up
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.mobile_components_menu_more
 import com.nothomealone.resources.mobile_components_row_opens_in_browser
+import com.nothomealone.ui.theme.MinimumTouchTarget
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaMemberColor
 import com.nothomealone.ui.theme.NhaRadius
@@ -77,6 +79,9 @@ internal const val LARGE_TEXT_SCALE = 1.5f
 /** Whether the text is so large that parts side by side go under each other. */
 internal val largeText: Boolean
     @Composable get() = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+
+/** Over and under what a row holds. */
+private val RowVerticalPadding = NhaSpacing.space2
 
 /** How a [ScreenRow]'s title stands out from the others. */
 enum class RowEmphasis {
@@ -128,6 +133,7 @@ class RowSwipe(
  * [swipe] to the right does its main action. A [bar] before the text says whose it is, and a [supportingLead], such as a
  * small icon, starts the supporting line. A [detail] is a third line, quiet whatever the [emphasis], for what still holds,
  * such as when a calendar that didn't update last did.
+ * A [progress], from 0 to 1, is a bar under the words, which must say the same, as screen readers skip it.
  * A [mark] stands before both, for what isn't said in words, such as that an assistant added it.
  * A search marks the letters it found, [titleMarks] and [supportingMarks].
  * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount.
@@ -147,6 +153,7 @@ fun ScreenRow(
     mark: RowMark? = null,
     emphasis: RowEmphasis = RowEmphasis.Plain,
     detail: String? = null,
+    progress: Float? = null,
     bar: RowBar? = null,
     supportingLead: (@Composable () -> Unit)? = null,
     swipe: RowSwipe? = null,
@@ -174,6 +181,7 @@ fun ScreenRow(
                 value = value,
                 emphasis = emphasis,
                 detail = detail,
+                progress = progress,
                 titleLines = titleLines,
                 wrap = wrap,
                 bar = bar,
@@ -212,7 +220,8 @@ private fun PickedCheck(
 /**
  * An option in the dock's panel: an [icon], its [text] and, for one that opens a choice, the [value] chosen
  * now, or what shows it in [trailing], such as the people picked. A [destructive] one, such as Delete, is red
- * and comes last. One not [enabled] says why in [supporting].
+ * and comes last. One not [enabled] says why in [supporting]. The one the dock's arrow does ([arrowDoes]) is filled, with
+ * that arrow at its end; the arrow's own label says it to screen readers.
  */
 @Composable
 fun OptionRow(
@@ -224,6 +233,7 @@ fun OptionRow(
     value: String? = null,
     destructive: Boolean = false,
     enabled: Boolean = true,
+    arrowDoes: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val color = if (destructive) NhaTheme.colors.destructiveText else NhaTheme.colors.foreground
@@ -234,11 +244,13 @@ fun OptionRow(
         onOptions = null,
         modifier = modifier,
         enabled = enabled,
+        filled = arrowDoes,
     ) {
         LeadSlot { Icon(icon = icon, contentDescription = null, tint = color) }
         RowWords(title = text, supporting = supporting, value = value, color = color, wrap = true)
         RowValue(value)
         trailing?.invoke()
+        if (arrowDoes) Icon(Res.drawable.ic_arrow_up, contentDescription = null, size = NhaSpacing.space5, tint = color)
     }
 }
 
@@ -360,15 +372,29 @@ fun LeadTile(
             accent -> colors.brandSubtle to colors.brandSubtleForeground
             else -> DesignLook.fill to colors.foreground
         }
+    LeadSquare(background, modifier) { Icon(icon = icon, contentDescription = null, tint = content) }
+}
+
+/** An [emoji] someone picked for what the row is about, such as a reward, in the place of a [LeadTile]'s icon. Screen readers skip it. */
+@Composable
+fun LeadEmoji(
+    emoji: String,
+    modifier: Modifier = Modifier,
+) = LeadSquare(DesignLook.fill, modifier.clearAndSetSemantics {}) { Text(text = emoji, fontSize = emojiSize()) }
+
+@Composable
+private fun LeadSquare(
+    background: Color,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
     Box(
         modifier =
             modifier
                 .size(NhaSpacing.controlMd)
                 .background(background, RoundedCornerShape(NhaRadius.lead)),
         contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon = icon, contentDescription = null, tint = content)
-    }
+    ) { content() }
 }
 
 /** When a row's event is, in the lead slot: its [start] over its [end]. */
@@ -391,8 +417,9 @@ fun LeadTime(
 }
 
 /**
- * The 44 dp slot before a row's text. A 48 dp touch target reaches a little past it; a time at large text makes
- * the slot grow rather than overlap the title.
+ * The 44 dp slot before a row's text. A 48 dp touch target, such as a tick's, reaches a little past its sides and
+ * into the row's padding above and below, so it doesn't make the row higher; a time at large text makes the slot
+ * grow rather than overlap the title.
  */
 @Composable
 internal fun LeadSlot(content: @Composable () -> Unit) {
@@ -402,7 +429,10 @@ internal fun LeadSlot(content: @Composable () -> Unit) {
                 val placeable = measurable.measure(constraints.copy(minWidth = 0))
                 val slot = NhaSpacing.controlMd.roundToPx()
                 val width = if (placeable.width > NhaSpacing.controlLg.roundToPx()) placeable.width else slot
-                layout(width, placeable.height) { placeable.placeRelative((width - placeable.width) / 2, 0) }
+                val touchTarget = MinimumTouchTarget.roundToPx()
+                val isTouchTarget = placeable.width == touchTarget && placeable.height == touchTarget
+                val reach = if (isTouchTarget) RowVerticalPadding.roundToPx() else 0
+                layout(width, placeable.height - reach * 2) { placeable.placeRelative((width - placeable.width) / 2, -reach) }
             },
     ) { content() }
 }
@@ -411,7 +441,7 @@ internal fun LeadSlot(content: @Composable () -> Unit) {
 @Composable
 internal fun Modifier.underRowWords(): Modifier = padding(start = DesignLook.sidePadding + NhaSpacing.controlMd + NhaSpacing.space3Point5)
 
-/** A row's frame, shared by the list's rows and the panel's options: its height, its padding, tap and hold. */
+/** A row's frame, shared by the list's rows and the panel's options: its height, its padding, tap and hold. A [filled] one stands out. */
 @Composable
 internal fun RowBox(
     minHeight: Dp,
@@ -420,12 +450,18 @@ internal fun RowBox(
     onOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    filled: Boolean = false,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val fill = DesignLook.fill
+    val background =
+        when {
+            pressed && filled -> NhaTheme.colors.accentPressed
+            pressed || filled -> DesignLook.fill
+            else -> Color.Transparent
+        }
     val options = stringResource(Res.string.mobile_components_menu_more)
     val tap =
         if (onClick == null && onOptions == null) {
@@ -447,16 +483,16 @@ internal fun RowBox(
                 .fillMaxWidth()
                 .then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha))
                 .then(tap)
-                .background(if (pressed) fill else Color.Transparent, shape)
+                .background(background, shape)
                 .heightIn(min = minHeight)
-                .padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space2),
+                .padding(horizontal = DesignLook.sidePadding, vertical = RowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),
         verticalAlignment = verticalAlignment,
         content = content,
     )
 }
 
-/** A row's title with its lines under it: the supporting one and, at large text, the value. */
+/** A row's title with its lines under it: the supporting one and, at large text, the value, then its [progress]. */
 @Composable
 internal fun RowScope.RowWords(
     title: String,
@@ -464,6 +500,7 @@ internal fun RowScope.RowWords(
     value: String?,
     emphasis: RowEmphasis = RowEmphasis.Plain,
     detail: String? = null,
+    progress: Float? = null,
     color: Color = NhaTheme.colors.foreground,
     titleLines: Int = 1,
     wrap: Boolean = false,
@@ -513,6 +550,11 @@ internal fun RowScope.RowWords(
         }
         if (detail != null) RowLine(AnnotatedString(detail), colors.mutedForeground, lines)
         if (value != null && largeText) RowLine(AnnotatedString(value), lineColor, lines)
+        if (progress != null) {
+            Box(modifier = Modifier.padding(top = NhaSpacing.space1Point5, bottom = NhaSpacing.space0Point5).clearAndSetSemantics {}) {
+                ProgressBar(progress = progress, variant = ProgressBarVariant.Strong, size = ProgressBarSize.Large)
+            }
+        }
     }
 }
 

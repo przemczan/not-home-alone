@@ -521,10 +521,10 @@ describe("the task screen", () => {
 
     await user.click(await screen.findByRole("button", { name: "Mark done" }));
     expect(
-      await screen.findByText("Feed the cat marked done. It waits for a Parent's approval."),
+      await screen.findByText("Feed the cat marked done. A Parent will take a look."),
     ).toBeVisible();
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Waiting for a Parent's approval" }),
+      await screen.findByRole("heading", { level: 2, name: "A Parent will take a look" }),
     ).toBeVisible();
   });
 
@@ -708,7 +708,7 @@ describe("a task waiting for approval", () => {
     renderApp(`/tasks/${TASK_ID}`, surfaces);
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Waiting for a Parent's approval" }),
+      await screen.findByRole("heading", { level: 2, name: "A Parent will take a look" }),
     ).toBeVisible();
     expect(
       await screen.findByText("Ben marked it done 3 days ago. Approving adds 10 points."),

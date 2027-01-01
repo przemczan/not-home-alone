@@ -211,7 +211,7 @@ internal fun ShoppingListContent(
         RefreshableLists(onRefresh = actions.onRefresh) {
             OneListBody(uiState, padding) { groups ->
                 SectionedList(
-                    sections = categorySections(groups, selection) + boughtSection(groups.bought, selection, uiState, actions),
+                    sections = categorySections(groups) + boughtSection(groups.bought, selection, uiState, actions),
                     keyOf = { it.item.id },
                     padding = padding,
                     before = droppedRow(uiState, panels),
@@ -302,22 +302,20 @@ private fun OneListBody(
     }
 }
 
-/** The items to buy, each title saying how many there are. While selecting nothing folds, so nothing is picked unseen. */
+/** The items to buy, each title saying how many there are. They never fold: someone in that aisle needs them all. */
 @Composable
-private fun categorySections(
-    groups: ListGroups,
-    selection: ItemSelection,
-): List<RowsSection<ShownItem>> =
+private fun categorySections(groups: ListGroups): List<RowsSection<ShownItem>> =
     groups.toBuy.map { group ->
         RowsSection(
             key = group.category.key,
             title = stringResource(categoryName(group.category)),
             rows = group.items,
             count = group.items.size,
-            foldsLong = !selection.active,
+            foldsLong = false,
         )
     }
 
+/** What is bought, folded when long. While selecting nothing folds, so nothing is picked unseen. */
 @Composable
 private fun boughtSection(
     bought: List<ShownItem>,

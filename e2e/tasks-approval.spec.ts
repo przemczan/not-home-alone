@@ -35,11 +35,11 @@ test("a Child's task with points waits for a Parent, who approves one, sends ano
     await openTask(child, approved);
     await child.getByRole("button", { name: "Mark done" }).click();
     await expect(
-      child.getByText(`${approved} marked done. It waits for a Parent's approval.`),
+      child.getByText(`${approved} marked done. A Parent will take a look.`),
     ).toBeVisible();
     await expect(child.getByText("Waiting for approval")).toBeVisible();
     await expect(
-      child.getByRole("heading", { name: "Waiting for a Parent's approval", level: 2 }),
+      child.getByRole("heading", { name: "A Parent will take a look", level: 2 }),
     ).toBeVisible();
     await expect(child.getByText(`${childName} marked it done`)).toBeVisible();
     // The Approval card's Undo; the toast, outside the page's main, has one too.

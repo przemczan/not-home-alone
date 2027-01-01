@@ -5,6 +5,7 @@ export {
   rewardsEvents,
   type RewardsLiveEvent,
 } from "./events.ts";
+export { isRewardEmoji, rewardEmoji, type RewardEmojiName } from "./reward-emoji.ts";
 export {
   changeRewardSchema,
   createRewardSchema,
@@ -29,6 +30,7 @@ export {
   REWARD_NAME_MAX_LENGTH,
   rewardCostSchema,
   rewardDescriptionSchema,
+  rewardEmojiSchema,
   rewardIdSchema,
   rewardListSchema,
   rewardNameSchema,

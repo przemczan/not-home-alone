@@ -1,4 +1,4 @@
-package com.nothomealone.chat.ui.components
+package com.nothomealone.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -27,24 +27,49 @@ import com.nothomealone.ui.theme.NhaFontSize
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.DrawableResource
 
 /**
- * One emoji to react with, as the quick reactions and the picker show it: a 48 dp circle with the emoji
- * in the phone's own font, on the subtle accent while the viewer gave it ([selected]). Screen readers
- * hear the emoji's translated name rather than the emoji, and whether it is selected.
+ * One emoji to pick, such as a reaction or a reward's: a 48 dp circle with the emoji in the phone's own font, on
+ * `primary` while it is [selected]. Screen readers hear its translated [name] rather than the emoji, and whether it is
+ * selected.
  */
 @Composable
 internal fun EmojiButton(
     emoji: String,
+    name: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+) = RoundChoice(name, selected, onClick, modifier) { Text(text = emoji, fontSize = emojiSize()) }
+
+/** The choice of no emoji beside the [EmojiButton]s: the [icon] shown in its place. */
+@Composable
+internal fun NoEmojiButton(
+    icon: DrawableResource,
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) = RoundChoice(name, selected, onClick, modifier) {
+    Icon(
+        icon = icon,
+        contentDescription = null,
+        tint = if (selected) NhaTheme.colors.primaryForeground else NhaTheme.colors.foreground,
+    )
+}
+
+@Composable
+private fun RoundChoice(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
 ) {
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val name = reactionOf(emoji)?.let { stringResource(it.name) } ?: emoji
     val background =
         when {
             pressed -> colors.accentPressed
@@ -71,11 +96,9 @@ internal fun EmojiButton(
                         true
                     }
                 },
-    ) {
-        Text(text = emoji, fontSize = emojiSize())
-    }
+    ) { content() }
 }
 
-/** The design's 26 px emoji: 24 sp is the nearest type step. It stops growing while it still fits its round button. */
+/** The design's 26 px emoji: 24 sp is the nearest type step. It stops growing while it still fits its round button or tile. */
 @Composable
-private fun emojiSize(): TextUnit = with(LocalDensity.current) { minOf(NhaFontSize.text2xl.toDp(), NhaSpacing.space8).toSp() }
+internal fun emojiSize(): TextUnit = with(LocalDensity.current) { minOf(NhaFontSize.text2xl.toDp(), NhaSpacing.space8).toSp() }

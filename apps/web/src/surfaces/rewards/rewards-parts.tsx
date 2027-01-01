@@ -203,6 +203,16 @@ export function IconTile({
   );
 }
 
+/** What leads a reward or a purchase of one: its emoji, or the gift icon without one. */
+export function RewardSymbol({ emoji }: { readonly emoji: string | undefined }) {
+  if (emoji === undefined) return <Icon name="gift" size={20} />;
+  return (
+    <span aria-hidden="true" className="type-section-title">
+      {emoji}
+    </span>
+  );
+}
+
 /** A section's title with how many it holds, which is for the eye: the list says it too. */
 export function CountedTitle({
   title,

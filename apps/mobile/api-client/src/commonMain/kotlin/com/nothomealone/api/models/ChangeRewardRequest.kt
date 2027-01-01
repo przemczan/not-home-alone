@@ -34,6 +34,7 @@ import kotlinx.serialization.encoding.*
  * @param name The reward's name, 1–80 characters once trimmed.
  * @param description What the reward is, up to 500 characters once trimmed; empty for none.
  * @param cost The new cost; purchases already made keep what they cost.
+ * @param emoji The reward's emoji, one of the app's fixed set; empty for none.
  * @param active Switches the reward on, true, or off, false.
  */
 @Serializable
@@ -48,6 +49,9 @@ data class ChangeRewardRequest (
 
     /* The new cost; purchases already made keep what they cost. */
     @SerialName(value = "cost") val cost: kotlin.Int? = null,
+
+    /* The reward's emoji, one of the app's fixed set; empty for none. */
+    @SerialName(value = "emoji") val emoji: kotlin.String? = null,
 
     /* Switches the reward on, true, or off, false. */
     @SerialName(value = "active") val active: kotlin.Boolean? = null

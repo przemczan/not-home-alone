@@ -30,7 +30,7 @@ arrive at or leave one of the family's places.
 ## Where it is found
 
 - **Web:** a Reminders tab in Location, between Places and Your location.
-- **Android:** "Reminders" in the map's options, under "Places and alerts". It
+- **Android:** "Reminders" in the map's options, after "Places and alerts". It
   opens a screen of its own. `/location/reminders/<id>`, as from a reminder's
   notification, opens that one.
 - **From an item:** "Remind me at a place" in the menu of a task, a shopping

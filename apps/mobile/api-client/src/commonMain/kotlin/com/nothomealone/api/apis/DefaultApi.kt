@@ -1932,7 +1932,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Changes a reward&#39;s name, description or cost, or switches it off or on. Only a Parent may; purchases already made keep the name and cost they had.
+     * Changes a reward&#39;s name, description, cost or emoji, or switches it off or on. Only a Parent may; purchases already made keep the name, cost and emoji they had.
      * @param rewardId The reward&#39;s id.
      * @param changeRewardRequest What changes; a field left out stays as it is.
      * @return ChangeReward200Response
@@ -3456,7 +3456,7 @@ open class DefaultApi : ApiClient {
 
     /**
      * 
-     * Deletes a reward. Only a Parent may. Its purchases stay, with their name and cost, and one still waiting may still be given or turned down.
+     * Deletes a reward. Only a Parent may. Its purchases stay, with their name, cost and emoji, and one still waiting may still be given or turned down.
      * @param rewardId The reward&#39;s id.
      * @return void
      */
