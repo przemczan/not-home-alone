@@ -34,7 +34,7 @@ function Harness({ onSubmit, loading, disabled, failWith, onOpenChange, ...rest 
       onOpenChange={onOpenChange ?? (() => undefined)}
       title="New folder"
       primary={{
-        label: "Make the folder",
+        label: "Add folder",
         loading: loading ?? false,
         ...(disabled === undefined ? {} : { disabled }),
       }}
@@ -76,13 +76,13 @@ describe("FormDialog", () => {
   it("calls onSubmit once from the primary button", async () => {
     const onSubmit = vi.fn<() => void>();
     render(<Harness onSubmit={onSubmit} />);
-    await userEvent.click(screen.getByRole("button", { name: "Make the folder" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("moves focus to the first field the submit left with an error", async () => {
     render(<Harness failWith="Enter a name" />);
-    await userEvent.click(screen.getByRole("button", { name: "Make the folder" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add folder" }));
     const input = screen.getByRole("textbox", { name: "Name" });
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(input);
@@ -95,7 +95,7 @@ describe("FormDialog", () => {
     const input = within(dialog).getByRole("textbox", { name: "Name" });
     expect(input.matches(":disabled")).toBe(true);
     expect(input.closest("fieldset")?.disabled).toBe(true);
-    const primary = within(dialog).getByRole("button", { name: "Make the folder" });
+    const primary = within(dialog).getByRole("button", { name: "Add folder" });
     expect(primary.getAttribute("aria-busy")).toBe("true");
     await userEvent.click(primary);
     dialog.querySelector("form")?.requestSubmit();
@@ -106,7 +106,7 @@ describe("FormDialog", () => {
     const onSubmit = vi.fn<() => void>();
     render(<Harness disabled onSubmit={onSubmit} />);
     const dialog = screen.getByRole("dialog", { name: "New folder" });
-    const primary = within(dialog).getByRole("button", { name: "Make the folder" });
+    const primary = within(dialog).getByRole("button", { name: "Add folder" });
     expect(primary.matches(":disabled")).toBe(true);
     const input = within(dialog).getByRole("textbox", { name: "Name" });
     expect(input.matches(":disabled")).toBe(false);

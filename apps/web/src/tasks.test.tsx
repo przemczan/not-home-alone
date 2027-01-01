@@ -807,7 +807,7 @@ describe("the task form", () => {
     await user.type(form.getByRole("textbox", { name: "Step 2" }), "Bake");
     await user.click(form.getByRole("button", { name: "Add a step" }));
     await user.click(form.getByRole("button", { name: "Remove step 3" }));
-    await user.click(form.getByRole("button", { name: "Make the task" }));
+    await user.click(form.getByRole("button", { name: "Add task" }));
 
     expect(await screen.findByText("Bake a cake added.")).toBeVisible();
     await waitFor(() => {
@@ -833,7 +833,7 @@ describe("the task form", () => {
     const { user } = renderApp("/tasks/new", surfaces);
 
     const dialog = await screen.findByRole("dialog", { name: "New task" });
-    await user.click(within(dialog).getByRole("button", { name: "Make the task" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add task" }));
     const title = within(dialog).getByRole("textbox", { name: "Title" });
     expect(title).toHaveAccessibleDescription("Give the task a title.");
     expect(title).toHaveAttribute("aria-invalid", "true");
@@ -844,7 +844,7 @@ describe("the task form", () => {
     expect(title).not.toHaveAccessibleDescription("Give the task a title.");
   });
 
-  it("is a form-width dialog from 768px, in groups, with Cancel before Make the task", async () => {
+  it("is a form-width dialog from 768px, in groups, with Cancel before Add task", async () => {
     showWide();
     stubApi(platform("edit"));
     renderApp("/tasks/new", surfaces);
@@ -866,7 +866,7 @@ describe("the task form", () => {
     expect(points.getByRole("spinbutton", { name: "Points" })).toBeVisible();
     expect(points.getByText("points")).toBeVisible();
     const actions = form.getAllByRole("button").slice(-2);
-    expect(actions.map((button) => button.textContent)).toEqual(["Cancel", "Make the task"]);
+    expect(actions.map((button) => button.textContent)).toEqual(["Cancel", "Add task"]);
   });
 
   it("is a bottom sheet under 768px, the due date and time on one row", async () => {
@@ -919,7 +919,7 @@ describe("the task form", () => {
     expect(screen.getByRole("combobox", { name: "Given to" })).toBeVisible();
     await user.click(screen.getByRole("switch", { name: "Private" }));
     expect(screen.queryByRole("combobox", { name: "Given to" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Make the task" }));
+    await user.click(screen.getByRole("button", { name: "Add task" }));
 
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
@@ -947,7 +947,7 @@ describe("the task form", () => {
     await user.type(await screen.findByRole("textbox", { name: "Title" }), "Walk the dog");
     expect(await screen.findByRole("option", { name: "Ben" })).toBeInTheDocument();
     await user.selectOptions(screen.getByRole("combobox", { name: "Given to" }), "Ben");
-    await user.click(screen.getByRole("button", { name: "Make the task" }));
+    await user.click(screen.getByRole("button", { name: "Add task" }));
 
     expect(await screen.findByText("The task can't be given to this member.")).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Given to" })).toHaveAccessibleDescription(
@@ -1080,7 +1080,7 @@ describe("recurring tasks", () => {
     const times = screen.getByRole("spinbutton", { name: "How many times" });
     await user.clear(times);
     await user.type(times, "5");
-    await user.click(screen.getByRole("button", { name: "Make the task" }));
+    await user.click(screen.getByRole("button", { name: "Add task" }));
 
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);

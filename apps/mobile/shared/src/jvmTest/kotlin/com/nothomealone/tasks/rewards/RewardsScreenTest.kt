@@ -162,14 +162,14 @@ class RewardsScreenTest {
             onNode(hasSetTextAction()).performTextInput("fi")
             waitFor(hasTestTag("reward-found-film"))
             onNode(hasTestTag("rewards-add-typed")).performClick()
-            waitFor(button("Add the reward"))
-            onNode(button("Add the reward")).performClick()
+            waitFor(button("Add reward"))
+            onNode(button("Add reward")).performClick()
             waitFor(hasText("Enter a whole number from 1 to 10000."))
 
             onNode(hasTestTag("reward-form-name")).performTextReplacement(" Pizza night ")
             onNode(hasTestTag("reward-form-cost")).performTextInput("80")
             onNode(hasContentDescription("Pizza")).performScrollTo().performClick()
-            onNode(button("Add the reward")).performClick()
+            onNode(button("Add reward")).performClick()
             waitForIdle()
             assertEquals(listOf(NewReward("Pizza night", "", 80, "🍕")), made)
 

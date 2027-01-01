@@ -125,7 +125,7 @@
     "noDate": "No date",
     "note": "Note",
     "notePlaceholder": "A policy number, whom to call",
-    "add": "Add the document",
+    "add": "Add document",
     "save": "Save",
     "saveAndDelete_one": "Save and delete {{count}} file",
     "saveAndDelete_other": "Save and delete {{count}} files",

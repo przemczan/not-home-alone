@@ -140,7 +140,7 @@ internal fun kindIcon(kind: ConversationKind): DrawableResource =
 
 /**
  * When the latest message came, as the list shows it: "09:15" today, "Yesterday", "Sun" within the week,
- * then "11 December", with the year when it isn't this one.
+ * then "11 Dec", with the year when it isn't this one: short, so the row's words keep their room.
  */
 @Composable
 internal fun listTime(
@@ -165,7 +165,7 @@ internal fun listTime(
         }
 
         else -> {
-            dayAndMonth(moment.date, today)
+            dayAndMonth(moment.date, today, shortMonth = true)
         }
     }
 }

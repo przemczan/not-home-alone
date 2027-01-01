@@ -97,7 +97,7 @@ interface RegenerateDialogProps {
   readonly onMade: (codes: readonly string[]) => void;
 }
 
-/** The first step: what new codes mean, and "Make new codes". A refusal stays in it. */
+/** The first step: what new codes mean, and "Create new codes". A refusal stays in it. */
 function RegenerateDialog({ onClose, onMade }: RegenerateDialogProps) {
   const { t } = useTranslation("accounts");
   const regenerate = useRegenerateRecoveryCodes();

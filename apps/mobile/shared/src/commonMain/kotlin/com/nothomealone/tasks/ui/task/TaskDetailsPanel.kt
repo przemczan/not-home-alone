@@ -159,6 +159,7 @@ internal fun taskDetailsPanel(
                         icon = Res.drawable.ic_message_square,
                         onClick = {},
                         enabled = false,
+                        main = false,
                     )
                 },
             ) { PartLoading() }
@@ -249,6 +250,7 @@ private fun TaskRow(
                 secondary = comments,
                 busy = shown.waits,
                 modifier = Modifier.testTag("task-undo-done"),
+                main = false,
             )
         }
 
@@ -258,6 +260,7 @@ private fun TaskRow(
                 icon = Res.drawable.ic_message_square,
                 onClick = openComments,
                 onOptions = onOptions,
+                main = false,
             )
         }
     }

@@ -63,7 +63,7 @@
     "other": "Other"
   },
   "form": {
-    "makeEvent": "Make an event",
+    "makeEvent": "Add event",
     "newTitle": "New event",
     "editTitle": "Edit the event",
     "title": "Title",
@@ -94,7 +94,7 @@
     "privateHint": "Only you see a private event, and nobody else takes part. You can share it later.",
     "participants": "Taking part",
     "participantsPrivate": "Only you can take part in a private event.",
-    "create": "Make the event",
+    "create": "Add event",
     "save": "Save changes",
     "cancel": "Cancel",
     "saveFailed": "The event couldn't be saved. Try again.",
@@ -224,7 +224,7 @@
       "emptyText": "Type a name below. Birthdays from members' profiles show here too.",
       "loadFailed": "The birthdays didn't load",
       "date": "Date",
-      "save": "Add the birthday"
+      "save": "Add birthday"
     }
   },
   "reminders": {
@@ -335,7 +335,7 @@
     "loadFailed": "Your feed link couldn't be loaded. Try again.",
     "onlyTakingPart": "Only events I take part in",
     "onlyTakingPartHint": "Birthdays are always included.",
-    "make": "Make link",
+    "make": "Create link",
     "shownOnce": "You won't see it again. Copy it now, or add it to your calendar.",
     "address": "Feed link",
     "copy": "Copy",
@@ -348,19 +348,19 @@
     "madeNever": "Made on {{createdAt}}, never fetched.",
     "madeFetched": "Made on {{createdAt}}, last fetched {{lastFetchedAt}}.",
     "renew": {
-      "title": "Make a new link",
+      "title": "Create new link",
       "description": "Use it if the link got into the wrong hands or you lost it.",
-      "action": "Make a new link",
-      "confirmTitle": "Make a new link?",
+      "action": "Create new link",
+      "confirmTitle": "Create a new link?",
       "confirmBody": "The old link stops working. Add the new one to your phone's calendar again.",
-      "confirm": "Make new link"
+      "confirm": "Create new link"
     },
     "turnOff": {
       "title": "Turn off feed",
       "description": "Ends the link, so your phone's calendar stops updating.",
       "action": "Turn off feed",
       "confirmTitle": "Turn off the feed?",
-      "confirmBody": "The link stops working. You can make a new one later.",
+      "confirmBody": "The link stops working. You can create a new one later.",
       "confirm": "Turn off feed",
       "done": "The feed is off."
     },
@@ -376,7 +376,7 @@
       "actions": "Actions",
       "end": "End link",
       "confirmTitle": "End {{displayName}}'s link?",
-      "confirmBody": "{{displayName}}'s phone calendar stops updating. They can make a new link.",
+      "confirmBody": "{{displayName}}'s phone calendar stops updating. They can create a new link.",
       "confirm": "End link",
       "done": "{{displayName}}'s link has ended."
     },
@@ -393,19 +393,19 @@
     "screen": {
       "lastRead": "On · last read {{day}} at {{time}}",
       "neverRead": "On · not read yet",
-      "making": "Making the link",
+      "making": "Creating the link",
       "turningOff": "Turning it off",
       "introOn": "Your phone's own calendar app shows these events. It can only read them.",
       "introOff": "See the family's events in your phone's own calendar app. It gets a private link, and it can only read.",
       "private": "Keep the link private",
       "privateHint": "Anyone who has it can see your events.",
-      "make": "Make a link",
+      "make": "Create link",
       "renewHint": "If you lost it or someone else has it",
       "renewText": "The old link stops working, so the new one has to be added to your phone's calendar again.",
       "turnOff": "Turn it off",
       "turnOffHint": "The link stops working",
       "turnOffTitle": "Turn off the phone calendar?",
-      "turnOffText": "The link stops working and your phone's calendar stops updating. You can make a new link later.",
+      "turnOffText": "The link stops working and your phone's calendar stops updating. You can create a new link later.",
       "turnedOff": "Phone calendar turned off",
       "turnedOn": "Phone calendar is on",
       "linkTitle": "Your private link",
@@ -421,7 +421,7 @@
   },
   "loadFailedHint": "Check the connection and try again.",
   "empty": {
-    "body": "Events you and your family make show here."
+    "body": "Events you and your family add show here."
   },
   "dayList": {
     "newEvent": "New event on this day"
@@ -512,7 +512,7 @@
     "emptyViewTitle": "No outside calendars yet",
     "emptyViewText": "When someone in the family adds one, such as the school's, you see it here.",
     "goToCalendar": "Go to the calendar",
-    "add": "Add a calendar",
+    "add": "Add calendar",
     "find": "Find a calendar",
     "noMatch": "No calendar matches",
     "offlineAdd": "Add when you're online",
@@ -562,7 +562,7 @@
       "onlyMe": "Only me",
       "familyHint": "Once it's shared, it can't be made private again.",
       "onlyMeHint": "You can share it with the family later.",
-      "add": "Add the calendar",
+      "add": "Add calendar",
       "save": "Save the calendar",
       "changesForFamily": "It changes for the whole family.",
       "changesForYou": "Only you see it.",

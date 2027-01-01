@@ -403,7 +403,7 @@ class ConversationViewModel(
     /** "Close the poll", once the member said yes. */
     fun onClosePoll(message: Message) = change { repository.closePoll(conversationId, message.id) }
 
-    /** "Make an event" opened its form, or it closed: null. */
+    /** "Add event" opened its form, or it closed: null. */
     fun onPollEvent(opened: OpenedPollEvent?) {
         pollEventState.value = opened
     }

@@ -166,7 +166,7 @@ class PollInConversationTest {
     fun aClosedPollOfDaysOpensTheFormWhichStaysAsThePollAndTheModulesChange() =
         runDesktopComposeUiTest(WIDTH, HEIGHT) {
             show(PollStates.closedDays)
-            tap("Make an event")
+            tap("Add event")
             val request = NewEventRequest("Film night?", NewEventRequest.Start.Day(LocalDate(2026, 12, 26)))
             assertEquals(request, opened?.request)
 
@@ -182,7 +182,7 @@ class PollInConversationTest {
     fun onATieTheEventIsOnTheDatePickedAndClosingItReturnsToTheChat() =
         runDesktopComposeUiTest(WIDTH, HEIGHT) {
             show(PollStates.tie)
-            tap("Make an event")
+            tap("Add event")
             waitFor(hasText("Pick the date"))
             tap("Sun 27 Dec, 17:00")
             waitUntil(timeoutMillis = 5_000) { opened != null }
@@ -195,14 +195,14 @@ class PollInConversationTest {
             onNode(hasContentDescription("Close") and hasRole(Role.Button)).performClick()
             waitForIdle()
             assertNull(opened)
-            onNode(button("Make an event")).assertExists()
+            onNode(button("Add event")).assertExists()
         }
 
     @Test
     fun afterTheAppWasEndedTheFormIsFilledInAgainOnceThePollIsLoaded() =
         runDesktopComposeUiTest(WIDTH, HEIGHT) {
             show(PollStates.closed)
-            tap("Make an event")
+            tap("Add event")
             val request = opened?.request
             val loaded = uiState
 
@@ -223,16 +223,16 @@ class PollInConversationTest {
     fun makingAnEventNeedsAFormOfferedAndAConnection() =
         runDesktopComposeUiTest(WIDTH, HEIGHT) {
             show(PollStates.closed)
-            onNode(button("Make an event")).assertExists()
+            onNode(button("Add event")).assertExists()
 
             offered = null
             waitForIdle()
-            onNode(button("Make an event")).assertDoesNotExist()
+            onNode(button("Add event")).assertDoesNotExist()
 
             offered = TestForm
             uiState = uiState.copy(offline = true)
             waitForIdle()
-            onNode(button("Make an event")).assertDoesNotExist()
+            onNode(button("Add event")).assertDoesNotExist()
         }
 
     private companion object {

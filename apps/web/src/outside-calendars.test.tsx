@@ -85,11 +85,9 @@ describe("Calendar settings › Outside calendars", () => {
       return { start: () => undefined, stop: () => undefined, subscribe: () => undefined };
     });
 
-    await user.click(
-      await within(await section()).findByRole("button", { name: "Add a calendar" }),
-    );
-    const form = await screen.findByRole("dialog", { name: "Add a calendar" });
-    await user.click(within(form).getByRole("button", { name: "Add the calendar" }));
+    await user.click(await within(await section()).findByRole("button", { name: "Add calendar" }));
+    const form = await screen.findByRole("dialog", { name: "Add calendar" });
+    await user.click(within(form).getByRole("button", { name: "Add calendar" }));
     expect(within(form).getByText("Paste the calendar's link.")).toBeVisible();
     expect(within(form).getByText("Give the calendar a name.")).toBeVisible();
 
@@ -98,14 +96,14 @@ describe("Calendar settings › Outside calendars", () => {
     await user.paste(LINK);
     await user.click(within(form).getByLabelText("Name, such as School"));
     await user.paste("School");
-    await user.click(within(form).getByRole("button", { name: "Add the calendar" }));
+    await user.click(within(form).getByRole("button", { name: "Add calendar" }));
     await waitFor(() => {
       expect(link).toHaveAccessibleDescription(/^Use a link that starts with https/);
     });
     expect(link).toHaveFocus();
 
     refuse = false;
-    await user.click(within(form).getByRole("button", { name: "Add the calendar" }));
+    await user.click(within(form).getByRole("button", { name: "Add calendar" }));
     expect(await within(await section()).findByText("Getting its events")).toBeVisible();
     expect(calls.findLast((call) => call.method === "POST")?.body).toEqual({
       link: LINK,

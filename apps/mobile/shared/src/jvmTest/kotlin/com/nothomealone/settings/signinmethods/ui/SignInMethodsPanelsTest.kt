@@ -135,10 +135,10 @@ class SignInMethodsPanelsTest {
             onNode(hasText("That code is wrong. Check that the app's time is right and enter the code it shows now.")).assertExists()
             onNode(code).performTextInput("123 45")
             waitForIdle()
-            onNode(button("Add the app")).assertIsNotEnabled()
+            onNode(button("Add app")).assertIsNotEnabled()
             onNode(code).performTextInput("6")
             waitForIdle()
-            clickOnUiThread(button("Add the app"))
+            clickOnUiThread(button("Add app"))
             assertEquals(listOf("add"), events)
 
             uiState = uiState.copy(overlay = SignInMethodsOverlayStates.expired)
@@ -155,10 +155,10 @@ class SignInMethodsPanelsTest {
 
             onNode(name).performTextReplacement("  ")
             waitForIdle()
-            onNode(button("Make the passkey")).assertIsNotEnabled()
+            onNode(button("Create passkey")).assertIsNotEnabled()
             onNode(name).performTextReplacement("Work phone")
             waitForIdle()
-            clickOnUiThread(button("Make the passkey"))
+            clickOnUiThread(button("Create passkey"))
             assertEquals(listOf("create"), events)
 
             change<SignInMethodsOverlay.AddPasskey> { it.copy(adding = true) }

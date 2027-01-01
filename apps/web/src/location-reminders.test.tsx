@@ -229,7 +229,7 @@ describe("the Reminders list", () => {
   it("asks for a place first", async () => {
     remindersApi([], { places: [] });
     open();
-    expect(await screen.findByRole("link", { name: "Add a place" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Add place" })).toHaveAttribute(
       "href",
       "/location/places/new",
     );

@@ -1516,8 +1516,8 @@
     "failures": {
       "off": "„Po prostu powiedz” jest teraz wyłączone.",
       "changed": "Zdanie nie zostało wysłane: dostawca AI właśnie się zmienił.",
-      "notAnswering": "Dostawca AI nie odpowiada. Spróbuj ponownie za chwilę.",
-      "needsAdmin": "Dostawcą AI musi zająć się administrator.",
+      "notAnswering": "„Po prostu powiedz” teraz nie działa. Spróbuj ponownie za chwilę.",
+      "needsAdmin": "„Po prostu powiedz” wymaga uwagi administratora.",
       "notUsable": "To się nie udało. Spróbuj powiedzieć to inaczej.",
       "nothingFound": "Nie ma w tym nic do dodania.",
       "tooManyTries": "Za dużo prób. Poczekaj kilka minut."

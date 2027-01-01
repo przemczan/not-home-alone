@@ -109,6 +109,7 @@ private fun notesPanel(
                 text = stringResource(Res.string.common_settings_updates_release_notes_link),
                 icon = Res.drawable.ic_external_link,
                 onClick = { onOpenLink(release.url) },
+                main = false,
             )
         },
     ) {

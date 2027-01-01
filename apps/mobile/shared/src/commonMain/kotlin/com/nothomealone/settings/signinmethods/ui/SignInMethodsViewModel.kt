@@ -193,7 +193,7 @@ class SignInMethodsViewModel(
         }
     }
 
-    /** "Add the app": the first one goes on to its recovery codes. */
+    /** "Add app": the first one goes on to its recovery codes. */
     fun onAddAuthenticatorAppConfirmed() {
         val panel = overlay.value as? SignInMethodsOverlay.AddAuthenticatorApp ?: return
         if (!panel.canAdd) return
@@ -229,7 +229,7 @@ class SignInMethodsViewModel(
     /** A tap on the recovery codes' row. */
     fun onOpenRecoveryCodes() = show(SignInMethodsOverlay.RecoveryCodesLeft())
 
-    /** "Make new codes": the panel said what it does to the old ones. */
+    /** "Create new codes": the panel said what it does to the old ones. */
     fun onMakeNewRecoveryCodes() {
         val panel = overlay.value as? SignInMethodsOverlay.RecoveryCodesLeft ?: return
         if (panel.making) return
@@ -336,7 +336,7 @@ class SignInMethodsViewModel(
     }
 
     /**
-     * "Make the passkey": the phone's prompt makes it and the server adds it, after a recent sign-in when needed.
+     * "Create passkey": the phone's prompt makes it and the server adds it, after a recent sign-in when needed.
      * The member's first second step goes on to its recovery codes; a closed prompt leaves the panel as it
      * was; and when the phone can't make the passkey after all, the panel closes and the web takes over.
      */

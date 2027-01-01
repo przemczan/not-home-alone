@@ -43,6 +43,7 @@ import com.nothomealone.resources.mobile_notifications_weekdays_short_thursday
 import com.nothomealone.resources.mobile_notifications_weekdays_short_tuesday
 import com.nothomealone.resources.mobile_notifications_weekdays_short_wednesday
 import com.nothomealone.states.clockTime
+import com.nothomealone.text.shortMonthName
 import com.nothomealone.today.monthName
 import com.nothomealone.ui.components.Avatar
 import com.nothomealone.ui.components.LeadTile
@@ -83,6 +84,7 @@ internal fun NotificationRow(
         titleLines = TITLE_LINES,
         // An empty line while the text is read, so the row keeps its height.
         supporting = if (text == null) "" else text.body,
+        supportingLines = TEXT_LINES,
         value = time,
         // On the lead, as the row reads what is in it as one: around the row it would be read apart.
         lead = { Box(modifier = Modifier.semantics { if (!read) stateDescription = new }) { NotificationLead(notification, members) } },
@@ -183,7 +185,7 @@ internal fun rememberNotificationText(notification: Notification): NotificationT
 /**
  * When something came, as a list shows it: "09:12" today, "Yesterday, 18:05", "Mon 08:00" within the week, then
  * "15 December", with the year when it isn't this one. Without [timeOfDay], as at a row's end, a day before
- * today is named alone: "Yesterday", "Mon".
+ * today is named alone and a month is short, so the row's words keep their room: "Yesterday", "Mon", "15 Dec".
  */
 @Composable
 internal fun recentTime(
@@ -196,6 +198,7 @@ internal fun recentTime(
     val today = now.toLocalDateTime(timeZone).date
     val time = clockTime(instant, timeZone)
     val daysAgo = moment.date.daysUntil(today)
+    val month = if (timeOfDay) monthName(moment.month) else shortMonthName(moment.month)
     return when {
         daysAgo <= 0 -> {
             time
@@ -215,14 +218,14 @@ internal fun recentTime(
         }
 
         moment.year == today.year -> {
-            stringResource(Res.string.mobile_notifications_day_and_month, moment.day.toString(), stringResource(monthName(moment.month)))
+            stringResource(Res.string.mobile_notifications_day_and_month, moment.day.toString(), stringResource(month))
         }
 
         else -> {
             stringResource(
                 Res.string.mobile_newer_app_date,
                 moment.day.toString(),
-                stringResource(monthName(moment.month)),
+                stringResource(month),
                 moment.year.toString(),
             )
         }
@@ -243,6 +246,7 @@ internal fun shortWeekday(day: DayOfWeek): StringResource =
 
 private const val WEEK = 7
 private const val TITLE_LINES = 2
+private const val TEXT_LINES = 2
 private const val GIVER_NAME = "giverName"
 
 /** What connections learn: "home or away" on notifications sent before family places. */

@@ -27,7 +27,7 @@ import kotlinx.coroutines.plus
 
 /**
  * The member's phone calendar link, as the web's feed-settings-page.tsx: whether one is active, never its
- * address. "Make a link" makes the first; "Make a new link" and "Turn it off" ask first, as the new link ends the
+ * address. "Create link" makes the first; "Create new link" and "Turn it off" ask first, as the new link ends the
  * old one. A link just made is the one time its address is given (calendar decision 0013): it is kept here only,
  * in memory, for its panel, and gone once that closes; never in the cache, saved state or a route.
  */
@@ -73,13 +73,13 @@ class CalendarFeedViewModel(
         write(FeedBusy.Setting) { repository.setFeedLink(onlyTakingPart) }
     }
 
-    /** "Make a link", with no link yet. */
+    /** "Create link", with no link yet. */
     fun onMake() {
         if (currentLink != null) return
         make(local.value.draftOnlyTakingPart)
     }
 
-    /** "Make a new link": asks first, as the old link stops working. */
+    /** "Create new link": asks first, as the old link stops working. */
     fun onRenew() {
         local.update { if (it.busy != null) it else it.copy(confirming = FeedConfirm.Renew) }
     }

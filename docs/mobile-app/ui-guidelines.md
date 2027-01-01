@@ -11,8 +11,9 @@ draws them on a working phone,
 [0030](decisions/0030-votes-and-controls-inside-a-row.md),
 [0032](decisions/0032-outside-calendars-are-outlined.md),
 [0037](decisions/0037-the-look-and-habits-of-ios.md),
-[0042](decisions/0042-each-member-picks-their-bar.md) and
-[0043](decisions/0043-app-lock.md) say why.
+[0042](decisions/0042-each-member-picks-their-bar.md),
+[0043](decisions/0043-app-lock.md) and
+[0044](decisions/0044-orange-only-for-main-actions.md) say why.
 
 - **Must** and **never** are rules. To break one, change it here and in a new
   ADR first, then on every screen it touches.
@@ -40,9 +41,11 @@ draws them on a working phone,
 | A list you can only look at   | Dots          | Field: "Find a reward"              | Grey: the second most used action, or none |
 | A checklist in a note         | Dots          | Field: "Add an item"                | Grey pencil: edit the note                 |
 | Typing in the field           | Cross         | What you typed                      | Orange arrow: add or send it               |
+| A chat with nothing written   | Dots          | Field: "Message General"            | Grey paperclip: attach                     |
 | Writing in a chat             | Dots          | What you write                      | Orange arrow: send it                      |
 | Writing a longer text         | Dots          | Format tools, which scroll sideways | Orange check: done writing                 |
 | Nothing to type               | Dots          | Orange wide button: main action     | Grey: the second most used action, or none |
+| Nothing to type or finish     | Dots          | Grey wide button: "Edit the event"  | Grey: the second most used action, or none |
 | A form or a choice is open    | Cross         | Orange wide button: Save, Send      | None                                       |
 | A step, such as a permission  | None          | Orange wide button: Continue        | None                                       |
 | Settings, saved as you change | Dots, or none | Field: "Find a setting"             | None                                       |
@@ -51,6 +54,17 @@ draws them on a working phone,
 | Editing the bar               | Cross         | Orange wide button: Done            | None                                       |
 | The app is locked             | None          | Orange wide button: Unlock          | None                                       |
 
+- **The wide button is orange only for a main action:** one that saves, sends,
+  adds, finishes, approves, answers a question or takes a step on, such as
+  "Mark as done", "Check in" or "Got it". It is grey where it only
+  - opens something to read or change: Edit, Comments, a chat, a page or
+    another screen;
+  - leads back, such as "Back to Members";
+  - tidies or takes back, such as "Mark all as read", "Pin" or "Not done yet".
+
+  A screen with only such acts has no orange button. The one button that ends a
+  panel, such as "Got it", "Done" or "Back to your tasks", is that panel's step
+  on, so it stays orange.
 - **A place with nothing in it is left out**, and the middle takes its room.
 - **Under an open panel only the cross stays**, or the panel's own wide button
   beside it. The field and the right place come back once the panel is closed.
@@ -101,7 +115,7 @@ draws them on a working phone,
 | Open                       | Tap the row                                                                              |
 | Do the row's main action   | Tap its circle, or swipe right: tick off, mark done, approve, reply                      |
 | See other options          | The dots. Holding a row is a shortcut to the same options                                |
-| Change                     | The wide button: Edit where you read first, Save where it opens ready to change          |
+| Change                     | The wide button: a grey Edit where you read first, an orange Save where it opens ready   |
 | Finish something to do     | The wide button: "Mark as done", or "Approve". Edit is then the first option             |
 | Put in order               | Drag the handle at the row's end, or tap the row for Move up and Move down               |
 | Swap tiles                 | Drag one onto the other, or tap one and then the other                                   |
@@ -211,9 +225,10 @@ Draw and test every list with little data and with a lot, before review.
 | A count passes 99           | "99+"                                                                        |
 | Markers share a place       | One marker with their avatars                                                |
 
-- **Two names take more than one line:** the next event's title on Today takes
-  two, as it is what the card is for. A title in the week's hours takes up to
-  three, as a day there is too narrow for most words.
+- **Some texts take more than one line:** a notification's title and its text
+  take two each, as the useful part is often at the end. The next event's title
+  on Today takes two, as it is what the card is for. A title in the week's hours
+  takes up to three, as a day there is too narrow for most words.
 - **Two kinds of rows never fold**, however long their section, as one out of
   sight is easily missed: the items still to buy on a shopping list, and the
   documents that expire soon.
@@ -272,9 +287,9 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   stand in. `subtleForeground` is under 4.5:1 on `fillDock` in dark, so the
   dock's hint doesn't use it.
 - **Orange has one meaning:** the main action, what is new or meant for you,
-  such as an unread line or a mention of you, and today. One orange button per
-  screen. Never for a tick, a selection or a pin. Three marks also have the
-  brand's colour: the selected tab's icon, the text cursor, and a running
+  such as an unread line or a mention of you, and today. At most one orange
+  button per screen, for what section 2 calls a main action. Never for a tick, a
+  selection or a pin. Three marks also have the brand's colour: the selected tab's icon, the text cursor, and a running
   spinner or progress bar.
 - **The selected tab** is marked by its orange icon alone, with nothing behind
   it. Its label is in `foreground`, the others in `mutedForeground`.
@@ -327,7 +342,15 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 
 ## 9. Words
 
+- The day something came or changed, at a row's end, is short, such as
+  "2 Nov 2025", so the words keep the room.
+- Say what a person can't use now, not which part behind it failed: "Just say it
+  isn't working right now". The exact reason is for admins, in Settings.
 - Name the act on the button: "Delete the list", never "OK" or "Yes".
+- A button that puts something new in the app says "Add" and the thing, with no
+  article: "Add event", "Add list". A link, an account, a token, a passkey or
+  recovery codes, which the app works out itself, say "Create": "Create link".
+  Never "Make the event".
 - Say what happened and to what: "Milk deleted from Weekly shop".
 - To a Child, say what comes next in warm words, such as "10 more points on the
   way", not what the system waits for.
@@ -398,7 +421,7 @@ on: what differs is behind a shared part.
 
 - [ ] The screen has a header, a list and a dock, and nothing else.
 - [ ] Each action is where sections 2 and 3 put it, with the same icon and word.
-- [ ] There is one orange button, and it is the screen's main action.
+- [ ] There is at most one orange button, and it is a main action. What only opens, leads back or tidies is grey.
 - [ ] While it loads, the dock keeps its kind and nothing flashes.
 - [ ] The daily action takes one tap with a thumb.
 - [ ] It was drawn with no data, little data and a lot, and in every state of section 7.

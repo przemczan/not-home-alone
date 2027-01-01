@@ -36,7 +36,7 @@ interface AdminRepository {
 
     suspend fun revokeInvitation(invitationId: String): RecentSignInResult<Unit>
 
-    /** "Create the account": the member and their set-up link. */
+    /** "Create account": the member and their set-up link. */
     suspend fun addMember(member: NewMember): RecentSignInResult<AddedMember>
 
     /** Answers once the family's list shows the change, as setting and removing their photo do. */

@@ -115,7 +115,7 @@ class DocumentPanelsTest {
             onNode(hasText("Sending 1 of 1")).assertIsNotEnabled()
 
             queue.setState("u1", UploadState.Uploaded("s1"))
-            waitFor(hasText("Add the document"))
+            waitFor(hasText("Add document"))
             tap(save)
             waitUntil { saved.size == 1 }
             assertEquals(listOf("add My passport s1"), repository.calls)

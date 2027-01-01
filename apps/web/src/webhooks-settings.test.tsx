@@ -82,7 +82,7 @@ describe("Webhooks in Settings › Integrations", () => {
 
     await user.click(await screen.findByRole("button", { name: "New webhook" }));
     const form = await screen.findByRole("dialog", { name: "New webhook" });
-    const save = within(form).getByRole("button", { name: "Make the webhook" });
+    const save = within(form).getByRole("button", { name: "Add webhook" });
     await user.click(save);
     expect(within(form).getByText("Give it a name.")).toBeInTheDocument();
     expect(within(form).getByText("Tick at least one.")).toBeInTheDocument();

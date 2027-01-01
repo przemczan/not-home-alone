@@ -20,7 +20,7 @@ import com.nothomealone.location.map.LatLng
 import com.nothomealone.location.map.MapSource
 import com.nothomealone.location.map.MapStyle
 import com.nothomealone.members.Member
-import com.nothomealone.members.MemberState
+import com.nothomealone.members.SamplePerson
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -34,11 +34,11 @@ object LocationStates {
     val LOADED_AT: Instant = Instant.parse("2026-12-19T14:34:00Z")
     val TODAY: LocalDate = LocalDate(2026, 12, 19)
 
-    val anna = member("m1", "Anna", "teal")
-    val ola = member("m2", "Ola", "pink", MemberRole.Child)
-    val tomek = member("m3", "Tomek", "blue")
-    val jan = member("m4", "Jan", "green", MemberRole.Child)
-    val ewa = member("m5", "Ewa", "violet")
+    val anna = SamplePerson.Anna.member("m1", role = MemberRole.Parent)
+    val ola = SamplePerson.Ola.member("m2", role = MemberRole.Child)
+    val tomek = SamplePerson.Tomek.member("m3", role = MemberRole.Parent)
+    val jan = SamplePerson.Jan.member("m4", role = MemberRole.Child)
+    val ewa = SamplePerson.Ewa.member("m5", role = MemberRole.Parent)
 
     val family = listOf(anna, ola, tomek, jan, ewa)
 
@@ -180,13 +180,6 @@ object LocationStates {
             point("08:50", LatLng(52.2350, 21.0200)),
             point("09:00", LatLng(52.2400, 21.0250)),
         )
-
-    fun member(
-        id: String,
-        name: String,
-        colour: String,
-        role: MemberRole = MemberRole.Parent,
-    ): Member = Member(id = id, displayName = name, colour = colour, avatarUrl = null, state = MemberState.Active, role = role)
 
     fun onMap(
         member: Member,

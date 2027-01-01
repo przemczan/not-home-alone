@@ -424,8 +424,8 @@ the question, so replies, pins and `lastMessage` show it. The web's
   votes are sent one after another. "Close the poll" is on the card for the
   author only, and in the message's menu or sheet for everyone who may close.
 
-**Make an event.** A closed poll of days, or of days with times, that has votes
-offers "Make an event" while Calendar is on and the member has edit on it,
+**Add event.** A closed poll of days, or of days with times, that has votes
+offers "Add event" while Calendar is on and the member has edit on it,
 whatever their chat permission, in a closed direct message too.
 
 - The option with the most votes is used; on a tie the member picks among the
@@ -598,7 +598,7 @@ as in their own [mockup](research/polls-android.html).
 - **Read only:** offline, and for a view-only member, the options are flat and
   can't be tapped
   ([mobile-app 0030](../mobile-app/decisions/0030-votes-and-controls-inside-a-row.md)).
-- **Make an event** shows on a closed date poll with votes. It is hidden
+- **Add event** shows on a closed date poll with votes. It is hidden
   offline, and when no open module offers `newEvent` with the member's edit. It
   opens the new event form over the chat, with the question as the title and
   the winning date; on a tie the member first picks among the tied dates.

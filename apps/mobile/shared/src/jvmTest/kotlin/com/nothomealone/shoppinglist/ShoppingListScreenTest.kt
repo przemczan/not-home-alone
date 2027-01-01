@@ -426,10 +426,10 @@ class ShoppingListScreenTest {
             showList()
 
             onNode(iconButton("Add with details")).performClick()
-            waitFor(button("Add the item"))
-            onNode(button("Add the item")).assertIsNotEnabled()
+            waitFor(button("Add item"))
+            onNode(button("Add item")).assertIsNotEnabled()
             onNode(hasSetTextAction() and hasContentDescription("Item name")).performTextInput("Cheese")
-            tap("Add the item")
+            tap("Add item")
 
             assertEquals(listOf("add Cheese"), events)
         }

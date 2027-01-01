@@ -55,7 +55,7 @@ test("a document is added with its files, shared, renewed and hidden again, and 
     await form.getByLabel(/^Expires/).fill(addDays(today, 10));
     await form.getByRole("textbox", { name: /^Note/ }).fill("Garage on Long Street");
     await saveScreenshot(anna, "form");
-    await form.getByRole("button", { name: "Add the document" }).click();
+    await form.getByRole("button", { name: "Add document" }).click();
     await expect(anna.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await saveScreenshot(anna, "added");
   });

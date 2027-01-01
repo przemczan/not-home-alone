@@ -36,7 +36,7 @@ data class OpenedPollEvent(
     val request: NewEventRequest,
 )
 
-/** "Make an event" of a chat's polls. */
+/** "Add event" of a chat's polls. */
 internal class PollEvent(
     /** The form another module offers now; null hides the act. */
     val offered: NewEventSlot? = null,
@@ -47,7 +47,7 @@ internal class PollEvent(
 )
 
 /**
- * "Make an event" as the module [offered] it does, [opened] while its form is open and [onOpened] as that changes.
+ * "Add event" as the module [offered] it does, [opened] while its form is open and [onOpened] as that changes.
  *
  * Saved state holds only the ids of the poll's message and of the option, never the question or the date. When the
  * app was ended meanwhile, the form is filled in again from them once the chat's [messages] are loaded; without the

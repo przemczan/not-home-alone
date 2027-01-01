@@ -504,7 +504,7 @@ describe("the rewards as a Parent", () => {
     expect(sheet.querySelector("[data-vaul-handle]")).not.toBeNull();
     // Whether it can be bought is a change of a reward that is there; a new one can.
     expect(within(sheet).queryByRole("switch")).toBeNull();
-    await user.click(within(sheet).getByRole("button", { name: "Add the reward" }));
+    await user.click(within(sheet).getByRole("button", { name: "Add reward" }));
     expect(within(sheet).getByRole("textbox", { name: "Name" })).toHaveAccessibleDescription(
       "Enter the reward's name.",
     );
@@ -519,7 +519,7 @@ describe("the rewards as a Parent", () => {
     const picker = within(sheet).getByRole("radiogroup", { name: /^Emoji/ });
     expect(within(picker).getByRole("radio", { name: "No emoji" })).toBeChecked();
     await user.click(within(picker).getByRole("radio", { name: "Ice cream" }));
-    await user.click(within(sheet).getByRole("button", { name: "Add the reward" }));
+    await user.click(within(sheet).getByRole("button", { name: "Add reward" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });

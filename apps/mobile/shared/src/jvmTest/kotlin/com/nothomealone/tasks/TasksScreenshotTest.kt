@@ -24,8 +24,7 @@ import com.nothomealone.comments.Comment
 import com.nothomealone.comments.CommentsViewModel
 import com.nothomealone.comments.FakeCommentsSource
 import com.nothomealone.data.cache.LoadState
-import com.nothomealone.members.Member
-import com.nothomealone.members.MemberState
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.shell.itemactions.fakeItemActionRouter
 import com.nothomealone.shell.mainTabs
 import com.nothomealone.tasks.data.Task
@@ -258,9 +257,9 @@ class TasksScreenshotTest {
 
     private val commenters =
         listOf(
-            Member(ANNA_ID, "Anna", "teal", null, MemberState.Active),
-            Member(JAN_ID, "Jan", "green", null, MemberState.Active),
-            Member(TOMEK_ID, "Tomek", "orange", null, MemberState.Active),
+            SamplePerson.Anna.member(ANNA_ID),
+            SamplePerson.Jan.member(JAN_ID),
+            SamplePerson.Tomek.member(TOMEK_ID),
         )
 
     private companion object {

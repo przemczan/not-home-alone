@@ -169,4 +169,5 @@ private fun AllDocumentsRow(onClick: () -> Unit) =
         icon = Res.drawable.ic_files,
         onClick = onClick,
         modifier = Modifier.testTag("document-all"),
+        main = false,
     )

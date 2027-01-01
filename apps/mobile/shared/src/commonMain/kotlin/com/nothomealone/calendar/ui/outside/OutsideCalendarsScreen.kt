@@ -222,6 +222,7 @@ private fun OutsideCalendarsRow(
                 text = stringResource(Res.string.calendar_outside_go_to_calendar),
                 icon = Res.drawable.ic_calendar,
                 onClick = onGoToCalendar,
+                main = false,
             )
         }
 

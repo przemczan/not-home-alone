@@ -50,7 +50,6 @@ import com.nothomealone.resources.ic_chart_bar_decreasing
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_image
 import com.nothomealone.resources.ic_paperclip
-import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_x
 import com.nothomealone.ui.components.DockAction
 import com.nothomealone.ui.components.DockButtonRow
@@ -72,7 +71,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A chat's dock row: the message field, or in its place why the member can't write here. While the [conversation]
- * loads it is null: typing already works, and sending waits until it is known whether they may. Its plus offers a poll
+ * loads it is null: typing already works, and sending waits until it is known whether they may. Its paperclip offers a poll
  * too while the member [mayPoll].
  */
 @Composable
@@ -116,9 +115,10 @@ internal fun ConversationDockRow(
     val focus = remember { FocusRequester() }
     FocusOnReplyOrEdit(draft, focus)
     DockWritingRow(
-        main = mainAction(draft, mayPoll, onAttach = onAttach, onSend = actions.onSend),
+        main = sendAction(draft, onSend = actions.onSend),
+        secondary = DockAction(attachTitle(mayPoll), Res.drawable.ic_paperclip, onClick = onAttach),
         // An edit can't be saved empty, and carries no files.
-        mainEnabled = conversation != null && (draft.editing == null || !draft.value.isBlank),
+        actionEnabled = conversation != null && (draft.editing == null || !draft.value.isBlank),
         onStop = stopAction(draft, actions),
         onOptions = onOptions.takeIf { conversation != null },
         note = writingNote(draft, people.nameOf),
@@ -152,21 +152,19 @@ private fun FocusOnReplyOrEdit(
     }
 }
 
-/** The right place: files to attach, then Send in the same spot once there is text, or the check that saves an edit. */
+/** The right place's main action: Send once there is text, or the check that saves an edit. Without one, files are attached there. */
 @Composable
-private fun mainAction(
+private fun sendAction(
     draft: ComposerDraft,
-    mayPoll: Boolean,
-    onAttach: () -> Unit,
     onSend: () -> Unit,
-): DockAction =
+): DockAction? =
     when {
         draft.editing != null -> DockAction(stringResource(Res.string.chat_screens_save_message), Res.drawable.ic_check, onClick = onSend)
-        draft.value.isBlank -> DockAction(attachTitle(mayPoll), Res.drawable.ic_plus, onClick = onAttach)
+        draft.value.isBlank -> null
         else -> DockAction(stringResource(Res.string.chat_composer_send), Res.drawable.ic_arrow_up, onClick = onSend)
     }
 
-/** What the plus and its panel are called: with a poll among what they send, or files alone. */
+/** What the paperclip and its panel are called: with a poll among what they send, or files alone. */
 @Composable
 private fun attachTitle(mayPoll: Boolean): String =
     stringResource(if (mayPoll) Res.string.chat_composer_attach_or_poll else Res.string.chat_composer_attach)

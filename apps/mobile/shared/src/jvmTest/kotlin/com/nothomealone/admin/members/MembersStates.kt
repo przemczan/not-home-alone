@@ -24,6 +24,7 @@ import com.nothomealone.data.api.ApiProblem
 import com.nothomealone.data.api.ApiProblemException
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.MemberState
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.profile.Birthday
 import com.nothomealone.settings.PhoneClock
 import com.nothomealone.settings.signinmethods.data.SsoLinkItem
@@ -63,12 +64,12 @@ object MembersStates {
         birthday = null,
     )
 
-    val anna = member("anna", "Anna", MemberRole.Parent, "teal", isAdmin = true)
-    val tomek = member("tomek", "Tomek", MemberRole.Parent, "blue")
-    val jan = member("jan", "Jan", MemberRole.Child, "green")
-    val ola = member("ola", "Ola", MemberRole.Child, "pink")
-    val ewa = member("ewa", "Grandma Ewa", MemberRole.Parent, "violet", state = MemberState.SetupPending)
-    val kuba = member("kuba", "Kuba", MemberRole.Child, "orange", state = MemberState.Disabled)
+    val anna = member("anna", "Anna", MemberRole.Parent, SamplePerson.Anna.colour, isAdmin = true)
+    val tomek = member("tomek", "Tomek", MemberRole.Parent, SamplePerson.Tomek.colour)
+    val jan = member("jan", "Jan", MemberRole.Child, SamplePerson.Jan.colour)
+    val ola = member("ola", "Ola", MemberRole.Child, SamplePerson.Ola.colour)
+    val ewa = member("ewa", "Grandma Ewa", MemberRole.Parent, SamplePerson.Ewa.colour, state = MemberState.SetupPending)
+    val kuba = member("kuba", "Kuba", MemberRole.Child, SamplePerson.Kuba.colour, state = MemberState.Disabled)
     val gone = member("gone", "Piotr", MemberRole.Parent, "red", state = MemberState.Removed)
 
     /** So many that Parents and Children have sections of their own. */

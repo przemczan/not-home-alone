@@ -24,6 +24,7 @@ import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.clickOnUiThread
 import com.nothomealone.data.api.appApiVersions
 import com.nothomealone.language.AppLanguage
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.modules.ModuleKeys
 import com.nothomealone.notifications.notificationJson
 import com.nothomealone.notifications.pageJson
@@ -464,14 +465,13 @@ class ShellScreenshotTest {
         val EVERY_MODULE = ALL_MODULES + MORE_MODULES
 
         val MEMBERS_JSON: String =
-            listOf("m1" to "Anna" to "teal", "m2" to "Tomek" to "orange", "m4" to "Ola" to "blue").joinToString(
+            listOf("m1" to SamplePerson.Anna, "m2" to SamplePerson.Tomek, "m4" to SamplePerson.Ola).joinToString(
                 separator = ",",
                 prefix = """{"members":[""",
                 postfix = "]}",
-            ) { (member, colour) ->
-                val (id, name) = member
-                """{"id":"$id","username":"${name.lowercase()}","displayName":"$name","role":"parent","isAdmin":false,""" +
-                    """"state":"active","colour":"$colour","customColour":null,"avatarUrl":null,"birthday":null}"""
+            ) { (id, person) ->
+                """{"id":"$id","username":"${person.name.lowercase()}","displayName":"${person.name}","role":"parent","isAdmin":false,""" +
+                    """"state":"active","colour":"${person.colour}","customColour":null,"avatarUrl":null,"birthday":null}"""
             }
 
         /** Today's events on Today's Calendar card, as the design has them. */

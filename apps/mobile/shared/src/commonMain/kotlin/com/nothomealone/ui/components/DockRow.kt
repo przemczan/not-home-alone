@@ -218,16 +218,18 @@ fun DockFieldRow(
 /**
  * The dock's row for writing in a [field] of the screen's own, such as a message that names members. The field
  * takes the modifier it is given and the look of [dockField]. Options sit at the left, also while the
- * member types, or a cross that does [onStop], such as ending a reply; at the right is the [main] action, orange: a plus, then Send in the
- * same spot. A [note] over the row says what the text is for, such as the message it answers.
+ * member types, or a cross that does [onStop], such as ending a reply; at the right is the [main] action, orange, such as Send.
+ * While there is none, as with nothing written yet, the [secondary] one has its spot, in grey. While not [actionEnabled] either is
+ * greyed. A [note] over the row says what the text is for, such as the message it answers.
  */
 @Composable
 fun DockWritingRow(
-    main: DockAction,
+    main: DockAction?,
     modifier: Modifier = Modifier,
+    secondary: DockAction? = null,
     onStop: DockAction? = null,
     onOptions: (() -> Unit)? = null,
-    mainEnabled: Boolean = true,
+    actionEnabled: Boolean = true,
     note: (@Composable () -> Unit)? = null,
     field: @Composable (Modifier) -> Unit,
 ) {
@@ -240,7 +242,15 @@ fun DockWritingRow(
                 DockLeftPlace(onOptions)
             }
             field(Modifier.weight(1f))
-            DockRoundButton(icon = main.icon, label = main.label, onClick = main.onClick, main = true, enabled = mainEnabled)
+            (main ?: secondary)?.let { action ->
+                DockRoundButton(
+                    icon = action.icon,
+                    label = action.label,
+                    onClick = action.onClick,
+                    main = main != null,
+                    enabled = actionEnabled,
+                )
+            }
         }
     }
 }
@@ -283,8 +293,9 @@ fun DockMessageRow(
 }
 
 /**
- * The dock's row where there is nothing to type: options at the left, one wide orange button with the main
- * action, and at the right, in grey, the [secondary] one or none. In an open panel the left place is a
+ * The dock's row where there is nothing to type: options at the left, one wide button with what is done most
+ * here, and at the right, in grey, the [secondary] act or none. The button is orange as the [main] action, and grey where
+ * it only opens something, such as Edit, leads back or tidies (docs/mobile-app/ui-guidelines.md, section 2). In an open panel the left place is a
  * cross, unless the panel's own row has options of its own, as an event's details do. A [destructive] button is red
  * and names the act. While [busy] it waits with a spinner. [choices] that need words, two at most, are grey wide buttons
  * above it, and wait too. Where the button itself only closes the panel, it needs no cross: [hasCross] is false. A screen
@@ -306,6 +317,7 @@ fun DockButtonRow(
     hasCross: Boolean = true,
     onCancel: (() -> Unit)? = null,
     announced: Boolean = false,
+    main: Boolean = true,
 ) {
     val waiting = staysBusyAsPanelCloses(busy)
     choices.forEach { choice ->
@@ -321,7 +333,18 @@ fun DockButtonRow(
     val pressed by interactionSource.collectIsPressedAsState()
     val active = enabled && !waiting
     // A greyed button says why it can't be used, so its words stay readable.
-    val content = if (active) colors.brandForeground else colors.mutedForeground
+    val content =
+        when {
+            !active -> colors.mutedForeground
+            main || destructive -> colors.brandForeground
+            else -> colors.foreground
+        }
+    val background =
+        when {
+            main || destructive || !active -> mainColor(colors, active, pressed, destructive)
+            pressed -> colors.accentPressed
+            else -> DesignLook.fill
+        }
     DockRowLayout(modifier) {
         if (onCancel != null) {
             DockRoundButton(Res.drawable.ic_x, stringResource(Res.string.mobile_components_bottom_sheet_close), onCancel)
@@ -340,7 +363,7 @@ fun DockButtonRow(
                     .heightIn(min = NhaSpacing.controlLg)
                     .nhaFocusRing(interactionSource, ControlShape)
                     .clip(ControlShape)
-                    .background(mainColor(colors, active, pressed, destructive))
+                    .background(background)
                     .semantics { if (announced) liveRegion = LiveRegionMode.Polite },
         ) {
             Row(

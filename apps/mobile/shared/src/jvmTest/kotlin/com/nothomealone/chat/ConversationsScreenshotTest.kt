@@ -176,13 +176,13 @@ class ConversationsScreenshotTest {
             "chats-found" to
                 chats {
                     onNode(hasSetTextAction()).performTextInput("jan")
-                    waitFor(hasText("Make a room called “jan”"))
+                    waitFor(hasText("Add a room called “jan”"))
                 },
-            "new-chat" to chats { open("New chat", "Make a room") },
+            "new-chat" to chats { open("New chat", "Add room") },
             "new-room" to
                 chats {
-                    open("New chat", "Make a room")
-                    onNode(hasText("Make a room")).performClick()
+                    open("New chat", "Add room")
+                    onNode(hasText("Add room")).performClick()
                     waitFor(hasText("Who sees it"))
                     onNode(hasSetTextAction()).performTextInput("Ski trip")
                     listOf("Tomek", "Jan").forEach { onNode(hasText(it) and hasRole(Role.Button)).performClick() }

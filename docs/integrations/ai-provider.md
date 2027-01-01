@@ -87,8 +87,8 @@ hand.
 | What happened | The member sees | Also |
 |---|---|---|
 | An admin turned it off, or the member may no longer use it | "“Just say it” is off now." | the field stays until it is emptied |
-| No answer in 30 seconds (60 for OpenAI-compatible, as a local model may have to load), no connection, or the provider is down or busy | "The AI provider isn't answering. Try again in a moment." | |
-| The key is refused, credit is used up, or the model is gone | "The AI provider needs an admin's attention." | admins get one admin alert, until a call works again |
+| No answer in 30 seconds (60 for OpenAI-compatible, as a local model may have to load), no connection, or the provider is down or busy | "“Just say it” isn't working right now. Try again in a moment." | |
+| The key is refused, credit is used up, or the model is gone | "“Just say it” needs an admin's attention." | admins get one admin alert, until a call works again |
 | The answer can't be used, or was refused | "That didn't work. Try saying it another way." | |
 | The provider was changed since the screen said who reads the sentence | "Your sentence wasn't sent: the AI provider has just changed." and who reads it now | nothing was sent |
 | Nothing to add was found | "Nothing to add was found in that." | |

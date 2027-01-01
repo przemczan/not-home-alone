@@ -96,7 +96,7 @@ sealed interface SignInMethodsOverlay {
         /** Something is typed, which closing the setup would lose. */
         val changed: Boolean get() = code.isNotEmpty() || name != defaultName
 
-        /** "Add the app" is on once the code holds its 6 digits and the name is valid. */
+        /** "Add app" is on once the code holds its 6 digits and the name is valid. */
         val canAdd: Boolean get() = code.length == TOTP_CODE_LENGTH && nameValid && !expired && !adding && !restarting
     }
 
@@ -123,7 +123,7 @@ sealed interface SignInMethodsOverlay {
     }
 
     /**
-     * A new passkey, made in the app: its name, then "Make the passkey", which opens the phone's passkey
+     * A new passkey, made in the app: its name, then "Create passkey", which opens the phone's passkey
      * prompt; [adding] while the prompt is open and the server takes the passkey.
      */
     data class AddPasskey(

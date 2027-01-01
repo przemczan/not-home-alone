@@ -121,7 +121,7 @@ describe("Settings › Integrations", () => {
 
     await user.click(await screen.findByRole("button", { name: "Connect an app" }));
     const form = await screen.findByRole("dialog", { name: "Connect an app" });
-    await user.click(within(form).getByRole("button", { name: "Make the token" }));
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     expect(within(form).getByText("Give it a name.")).toBeInTheDocument();
     expect(bodyOf(calls, "POST")).toBeUndefined();
 
@@ -133,7 +133,7 @@ describe("Settings › Integrations", () => {
     // Without Tasks it can't create them, whatever was chosen before.
     await user.click(within(form).getByRole("checkbox", { name: "Tasks" }));
     expect(within(form).getByRole("switch", { name: "Create tasks" })).toBeDisabled();
-    await user.click(within(form).getByRole("button", { name: "Make the token" }));
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
 
     const token = await screen.findByRole("dialog", { name: "Home Assistant is ready to connect" });
     expect(within(token).getByRole("textbox", { name: "Token" })).toHaveTextContent(

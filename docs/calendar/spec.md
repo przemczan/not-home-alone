@@ -77,10 +77,10 @@ calendars their [approved mockup](outside-calendars-mockup.html).
   the event's page. Under the title it has three groups: **When** (all day,
   start, end, time zone, repeat), **Details** (category, a Birthday's year of
   birth, place, description) and **Who** (private, for a new event, and who
-  takes part). Its buttons are Cancel, then "Make the event" or "Save
+  takes part). Its buttons are Cancel, then "Add event" or "Save
   changes".
 - **Opened by another module:** through the web surface's `newEvent`, such as
-  chat's "Make an event" on a date poll. `?date=` or `?start=` gives the day or
+  chat's "Add event" on a date poll. `?date=` or `?start=` gives the day or
   time, and the history state (`newEventTitle`) the title, cut to the title's
   limit; anything but text, or no state, leaves it empty. The title is never in
   the address
@@ -329,14 +329,14 @@ From [0002](decisions/0002-ical-feed.md),
 - **The secret:** 256 bits of randomness, only its SHA-256 stored, shown once
   when made, compared in constant time, and cut to the link's public id in
   server logs. The token is `<12-character public id>_<43-character secret>`.
-- **Shown once.** On the calendar settings page, a link just made by "Make
-  link", or by confirming "Make a new link", opens in "Your phone calendar
+- **Shown once.** On the calendar settings page, a link just made by "Create
+  link", or by confirming "Create new link", opens in "Your phone calendar
   link", a dialog from 768px and a bottom sheet on a phone. It warns "Shown
   only this once" and shows the link read-only, with Copy (which says
   "Copied"), "Add to calendar" (its `webcal:` address) and the steps for an
   iPhone and Android. Only Done closes it: not Escape, a click outside or a
   drag. After that the card says a link is active, never the link itself.
-- **No expiry.** "Make a new link" ends the old one at once; "Turn off feed"
+- **No expiry.** "Create new link" ends the old one at once; "Turn off feed"
   ends it. An admin may end any member's link.
 - It is ended at once when the member is removed, their calendar permission
   is set to none, or the calendar is switched off, and stays ended when access
@@ -401,7 +401,7 @@ may not do isn't shown.
   first. A row has the calendar's colour, name, whose it is or "Only you see
   it", "Hidden for you", when it was last updated, and how many events couldn't
   be read. Its ⋯ menu holds what the member may do. At 20 calendars a note
-  takes the place of "Add a calendar".
+  takes the place of "Add calendar".
 - **A failed update** says in the row what went wrong and what mends it: "Replace
   the link" for a member who may, else whom to ask, or that it is tried again.
   It is a warning while the last good events still show, an error when there are

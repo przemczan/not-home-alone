@@ -1091,7 +1091,7 @@
         "knowWhoIsHomeHint": "Only for places a Parent ticks and members who allow it. Never a position.",
         "knowWhoIsHomeHintPlaces": "At, not at or unknown, for the places a Parent ticked: {{places}}. Only for members who allow it. Never a position.",
         "knowWhoIsHomeNoPlace": "No place is ticked yet, so it learns nothing. A Parent ticks them under Location › Places.",
-        "make": "Make the token",
+        "make": "Create token",
         "save": "Save changes",
         "saved": "{{name}} saved",
         "token": "Token",
@@ -1107,7 +1107,7 @@
         "copied": "Copied",
         "copyFailed": "Couldn't copy it. It's selected, so copy it yourself.",
         "onceTitle": "You won't see the token again",
-        "onceBody": "Whoever has it can read what you allowed. If it gets lost, make a new one.",
+        "onceBody": "Whoever has it can read what you allowed. If it gets lost, create a new one.",
         "done": "Done",
         "endTitle": "End the connection with {{name}}?",
         "endBody": "Its token stops working at once and can't be brought back. The tasks it added stay, and still say so."
@@ -1440,7 +1440,7 @@
     },
     "panel": {
       "write": "Write a comment",
-      "add": "Add the comment",
+      "add": "Add comment",
       "noneYet": "none yet",
       "hint": "Everyone who can open this reads what you write here.",
       "yours": "Your comment",
@@ -1464,8 +1464,8 @@
     "failures": {
       "off": "“Just say it” is off now.",
       "changed": "Your sentence wasn't sent: the AI provider has just changed.",
-      "notAnswering": "The AI provider isn't answering. Try again in a moment.",
-      "needsAdmin": "The AI provider needs an admin's attention.",
+      "notAnswering": "“Just say it” isn't working right now. Try again in a moment.",
+      "needsAdmin": "“Just say it” needs an admin's attention.",
       "notUsable": "That didn't work. Try saying it another way.",
       "nothingFound": "Nothing to add was found in that.",
       "tooManyTries": "Too many tries. Wait a few minutes."
@@ -1512,7 +1512,7 @@
     "peopleFailed": "The people to choose from didn't load.",
     "listsFailed": "The lists didn't load.",
     "noLists": "There's no shopping list to add it to.",
-    "makeList": "Make a list",
+    "makeList": "Add list",
     "blocked": {
       "task": "Choose who the task is for, or leave it out.",
       "event": "Choose who takes part, or leave it out.",

@@ -307,7 +307,7 @@ class TodayScreenTest {
             clickOnUiThread(hasContentDescription("Just say it"))
             sentences.answer.completeExceptionally(SayingFailedException(SayingFailure.NotAnswering))
 
-            waitFor(hasText("The AI provider isn't answering", substring = true))
+            waitFor(hasText("isn't working right now", substring = true))
             onNode(field and hasText(SENTENCE)).assertExists()
             onNode(hasContentDescription("Just say it")).assertIsNotEnabled()
             onNode(hasText("Task for you")).assertExists()

@@ -57,6 +57,7 @@ The iOS app isn't released yet ([iphone-and-ipad.md](iphone-and-ipad.md)).
 - [0041-family-map-on-ios.md](decisions/0041-family-map-on-ios.md): the family map on iOS from Android's MapLibre code, with no Google Maps, the session on every tile request until sign-out, and a UI test that draws a small made-up map from the server.
 - [0042-each-member-picks-their-bar.md](decisions/0042-each-member-picks-their-bar.md): each member picks the three modules between Today and More in an edit mode of More, kept on the server; a module that is away gives its place to the next one and gets it back; supersedes the fixed tabs of 0013 and 0027.
 - [0043-app-lock.md](decisions/0043-app-lock.md): an optional lock on each phone, opened with the fingerprint, face or screen lock: what counts as leaving, trips the app starts itself, what waits while locked, the recent apps, signing out, and what it doesn't protect.
+- [0044-orange-only-for-main-actions.md](decisions/0044-orange-only-for-main-actions.md): which wide buttons are orange and which are grey, and the grey paperclip of a chat.
 
 ## Research
 

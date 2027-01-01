@@ -3,7 +3,7 @@ package com.nothomealone.tasks.rewards
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
-import com.nothomealone.members.MemberState
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.tasks.rewards.data.PointsEntry
 import com.nothomealone.tasks.rewards.data.PointsEntryKind
 import com.nothomealone.tasks.rewards.data.PointsHistory
@@ -64,10 +64,10 @@ object RewardsStates {
 
     val members: Map<String, Member> =
         listOf(
-            Member(ANNA, "Anna", "teal", null, MemberState.Active, MemberRole.Parent),
-            Member(OLA, "Ola", "violet", null, MemberState.Active, MemberRole.Child),
-            Member(JAN, "Jan", "green", null, MemberState.Active, MemberRole.Child),
-            Member(TOMEK, "Tomek", "blue", null, MemberState.Active, MemberRole.Parent),
+            SamplePerson.Anna.member(ANNA, role = MemberRole.Parent),
+            SamplePerson.Ola.member(OLA, role = MemberRole.Child),
+            SamplePerson.Jan.member(JAN, role = MemberRole.Child),
+            SamplePerson.Tomek.member(TOMEK, role = MemberRole.Parent),
         ).associateBy(Member::id)
 
     private fun around(viewer: RewardsViewer) = RewardsAround(viewer, zone = zone, today = LocalDate(2026, 12, 21))

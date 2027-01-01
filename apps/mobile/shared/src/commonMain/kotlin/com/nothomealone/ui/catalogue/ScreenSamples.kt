@@ -430,6 +430,7 @@ internal fun DockSamples() {
     }
     DockSample { DockButtonRow(text = checkIn, onClick = {}, onOptions = {}, busy = true) }
     DockSample { DockButtonRow(text = checkIn, onClick = {}, enabled = false) }
+    DockSample { DockButtonRow(text = checkIn, onClick = {}, onOptions = {}, main = false) }
     val notNow = DockChoice(stringResource(Res.string.mobile_catalogue_button_not_now), onClick = {})
     DockSample { DockButtonRow(text = checkIn, onClick = {}, choices = listOf(notNow)) }
     DockSample { DockWorkingRow(text = stringResource(Res.string.mobile_sign_in_server_checking_field), onStop = {}) }
@@ -470,7 +471,7 @@ private fun WritingRow() {
                 onClick = {},
             ),
         onOptions = {},
-        mainEnabled = !value.isBlank,
+        actionEnabled = !value.isBlank,
     ) { modifier ->
         MentionInput(value = value, onValueChange = { value = it }, candidates = emptyList(), modifier = modifier)
     }

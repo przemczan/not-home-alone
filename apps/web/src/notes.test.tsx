@@ -908,12 +908,12 @@ describe("folders, pins and archive", () => {
 
     await user.click(await screen.findByRole("button", { name: "New folder" }));
     const dialog = await screen.findByRole("dialog", { name: "New folder" });
-    await user.click(within(dialog).getByRole("button", { name: "Make the folder" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add folder" }));
     expect(within(dialog).getByText("Give the folder a name.")).toBeVisible();
 
     await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "  Trips ");
     await user.click(within(dialog).getByRole("radio", { name: "Teal" }));
-    await user.click(within(dialog).getByRole("button", { name: "Make the folder" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add folder" }));
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();

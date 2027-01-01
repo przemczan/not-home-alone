@@ -111,4 +111,5 @@ internal fun BackToChatsRow(onBack: () -> Unit) =
         text = stringResource(Res.string.chat_conversation_back_to_chat),
         onClick = onBack,
         icon = Res.drawable.ic_arrow_left,
+        main = false,
     )

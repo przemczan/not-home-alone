@@ -12,6 +12,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
 import com.nothomealone.members.MembersRepository
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
@@ -40,10 +41,10 @@ object CalendarFixture {
 
     val members: List<Member> =
         listOf(
-            member("m1", "Anna", "teal"),
-            member("m2", "Tomek", "blue"),
-            member("m3", "Jan", "orange"),
-            member("m4", "Ola", "pink"),
+            SamplePerson.Anna.member("m1"),
+            SamplePerson.Tomek.member("m2"),
+            SamplePerson.Jan.member("m3"),
+            SamplePerson.Ola.member("m4"),
         )
 
     /** Everyone may take part, by display name. */

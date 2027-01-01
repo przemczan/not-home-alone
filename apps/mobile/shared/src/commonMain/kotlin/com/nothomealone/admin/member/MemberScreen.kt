@@ -296,6 +296,7 @@ private fun MemberDockRow(
                 icon = Res.drawable.ic_pencil,
                 onOptions = options,
                 secondary = actions.onMessage?.let { DockAction(messageThem, Res.drawable.ic_message_circle, onClick = it) },
+                main = false,
             )
         }
 
@@ -305,11 +306,18 @@ private fun MemberDockRow(
                 onClick = actions.onOpenAccount,
                 icon = Res.drawable.ic_user,
                 onOptions = options,
+                main = false,
             )
         }
 
         actions.onMessage != null -> {
-            DockButtonRow(text = messageThem, onClick = actions.onMessage, icon = Res.drawable.ic_message_circle, onOptions = options)
+            DockButtonRow(
+                text = messageThem,
+                onClick = actions.onMessage,
+                icon = Res.drawable.ic_message_circle,
+                onOptions = options,
+                main = false,
+            )
         }
 
         else -> {
@@ -318,6 +326,7 @@ private fun MemberDockRow(
                 onClick = actions.onOpenMembers,
                 icon = Res.drawable.ic_users,
                 onOptions = options,
+                main = false,
             )
         }
     }

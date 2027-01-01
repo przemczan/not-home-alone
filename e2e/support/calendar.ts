@@ -122,7 +122,7 @@ export async function makeEvent(page: Page, event: NewEvent): Promise<string> {
       response.request().method() === "POST" &&
       new URL(response.url()).pathname === "/api/v1/calendar/events",
   );
-  await form.getByRole("button", { name: "Make the event" }).click();
+  await form.getByRole("button", { name: "Add event" }).click();
   const answer = await created;
   expect(answer.status(), "making the event").toBe(201);
   const made: unknown = await answer.json();

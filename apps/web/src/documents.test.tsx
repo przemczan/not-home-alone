@@ -243,7 +243,7 @@ describe("adding a document", () => {
     const { user, router } = renderApp("/documents/new", [documentsSurface]);
 
     const dialog = within(await screen.findByRole("dialog", { name: "New document" }));
-    await user.click(dialog.getByRole("button", { name: "Add the document" }));
+    await user.click(dialog.getByRole("button", { name: "Add document" }));
     expect(dialog.getByText("Give it a title.")).toBeVisible();
     expect(dialog.getByText("Add at least one photo or PDF.")).toBeVisible();
 
@@ -253,7 +253,7 @@ describe("adding a document", () => {
       picked("broken.pdf"),
     ]);
     await user.click(dialog.getByRole("button", { name: "1 year" }));
-    const add = dialog.getByRole("button", { name: "Add the document" });
+    const add = dialog.getByRole("button", { name: "Add document" });
     await waitFor(() => {
       expect(add).toBeEnabled();
     });

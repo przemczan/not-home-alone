@@ -265,8 +265,8 @@ One pattern for every form
   action on the far left. A dialog's footer sits under a hairline and stays
   in view while the body scrolls; a sheet's footer is sticky, above the
   keyboard and home indicator, with the primary wider. The primary says what
-  happens ("Make the event", "Save changes"); while saving it shows a spinner
-  and the form is read-only.
+  happens ("Add event", "Save changes", never "Make the event"); while saving
+  it shows a spinner and the form is read-only.
 - **Components:**
   - `FormDialog` opens a form: a Dialog from 768px, a Vaul sheet below. It
     holds one `<form>`, takes `primary` ({label, loading, variant}),

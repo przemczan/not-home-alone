@@ -257,7 +257,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
     ([calendar](../calendar/spec.md#on-the-phone)).
   - **Chat** → the chats → one chat → its search, pins, files and members; a
     picture. A new chat, attaching, a new poll and every option open from the
-    dock ([chat](../chat/spec.md#on-the-phone)). "Make an event" on a closed
+    dock ([chat](../chat/spec.md#on-the-phone)). "Add event" on a closed
     date poll opens Calendar's new event form in the chat's dock, through
     `ModuleEntry.newEvent`
     ([0031](decisions/0031-new-event-form-through-the-shell.md)).
@@ -449,7 +449,7 @@ The account security, member, family and server admin screens
   screen sends `app-sign-in/passkey/options` and `app-sign-in/passkey`
   signed out, and keeps the bearer token it answers as the browser sign-in
   does; when it can't work in the app, a question in the dock says so and
-  opens the browser sign-in. "Make the passkey" sends
+  opens the browser sign-in. "Create passkey" sends
   `account/passkeys/options` and `account/passkeys`, then reloads the list;
   "Use a passkey" on Confirm it's you sends
   `session/confirm/passkey/options` and `session/confirm/passkey`. The

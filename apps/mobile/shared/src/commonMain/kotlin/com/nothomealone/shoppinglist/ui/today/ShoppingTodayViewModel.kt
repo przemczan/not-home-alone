@@ -71,7 +71,7 @@ internal class ShoppingTodayViewModel(
         return add(list, NewItem(name))
     }
 
-    /** The new item form's "Add the item". It runs here, as the form is gone before the item is in. */
+    /** The new item form's "Add item". It runs here, as the form is gone before the item is in. */
     fun addFromForm(
         list: ShoppingList,
         item: NewItem,

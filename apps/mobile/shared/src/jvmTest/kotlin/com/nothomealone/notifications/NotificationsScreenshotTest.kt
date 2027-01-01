@@ -7,8 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.calendar.FakeMembersRepository
-import com.nothomealone.members.Member
-import com.nothomealone.members.MemberState
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.platform.JvmNetworkMonitor
 import com.nothomealone.shell.ShellNavigator
 import com.nothomealone.states.OfflineState
@@ -140,8 +139,8 @@ class NotificationsScreenshotTest {
 
         val members =
             listOf(
-                Member(id = "m3", displayName = "Jan", colour = "green", avatarUrl = null, state = MemberState.Active),
-                Member(id = "m4", displayName = "Ola", colour = "blue", avatarUrl = null, state = MemberState.Active),
+                SamplePerson.Jan.member("m3"),
+                SamplePerson.Ola.member("m4"),
             )
 
         val birthday =

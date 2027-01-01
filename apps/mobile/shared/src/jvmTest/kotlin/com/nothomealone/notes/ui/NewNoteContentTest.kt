@@ -59,7 +59,7 @@ class NewNoteContentTest {
 
     private fun ComposeUiTest.addItem(text: String) {
         onNode(hasText("Add an item")).performTextInput(text)
-        tapLabelled("Add the item")
+        tapLabelled("Add item")
     }
 
     private fun ComposeUiTest.waitForCalls(vararg calls: String) = waitUntil(timeoutMillis = 5_000) { repository.calls == calls.toList() }
@@ -141,7 +141,7 @@ class NewNoteContentTest {
 
             waitFor(hasTestTag("note-view"))
             onNode(isFocused()).performTextInput("Sledge")
-            tapLabelled("Add the item")
+            tapLabelled("Add item")
             tapLabelled("Edit the note")
             tapLabelled("Done writing")
 

@@ -513,6 +513,7 @@ private fun NoteDockRow(
                 icon = if (note.pinned) Res.drawable.ic_pin_off else Res.drawable.ic_pin,
                 onClick = { options.guard.guard { options.changes.setPinned(note, !note.pinned) } },
                 onOptions = onOptions,
+                main = false,
             )
         }
 
@@ -577,6 +578,7 @@ private fun NoteDockRow(
                 // Greyed until the checklist loads, as with items the row is the field for a new one.
                 enabled = items != LoadState.Loading,
                 modifier = Modifier.testTag("note-edit"),
+                main = false,
             )
         }
     }
@@ -617,6 +619,7 @@ private fun NoteNotLoaded(
                         icon = Res.drawable.ic_pencil,
                         onClick = {},
                         enabled = false,
+                        main = false,
                     )
                 }
             }
@@ -651,6 +654,7 @@ private fun GoneNote(
                     icon = Res.drawable.ic_notebook_pen,
                     onClick = onBack,
                     modifier = Modifier.testTag("note-gone"),
+                    main = false,
                 )
             }
         },

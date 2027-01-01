@@ -158,6 +158,7 @@ private fun CalendarRow(
         DockAction(stringResource(Res.string.calendar_outside_panel_refresh), Res.drawable.ic_refresh_cw, busy = calendar.refreshing) {
             actions.onRefreshCalendar(calendar)
         },
+    main = false,
 )
 
 /** Reading works offline, changing waits. */

@@ -124,7 +124,7 @@ class NoteScreenContentTest {
 
             waitFor(hasContentDescription("Edit the note"))
             onNode(isFocused()).performTextInput("Sledge")
-            tapLabelled("Add the item")
+            tapLabelled("Add item")
 
             waitForCalls(shown, "addChecklistItem n1 Sledge 0 null")
         }

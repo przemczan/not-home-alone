@@ -119,7 +119,7 @@
     "changeTitle": "Rename and colour the folder",
     "name": "Name",
     "needsName": "Give the folder a name.",
-    "make": "Make the folder",
+    "make": "Add folder",
     "save": "Save",
     "cancel": "Cancel",
     "close": "Close",
@@ -259,7 +259,7 @@
       "private": "Only you see this folder",
       "save": "Save the folder",
       "formHint": "Only you see your folders. Others keep the same note where they put it.",
-      "made": "{{name}} made",
+      "made": "{{name}} added",
       "saved": "{{name}} saved",
       "deleted": "{{name}} deleted",
       "deleteTitle": "Delete the folder {{name}}?",
@@ -296,7 +296,7 @@
     },
     "checklist": {
       "heading": "Checklist · {{done}}",
-      "addTyped": "Add the item",
+      "addTyped": "Add item",
       "moveIn": "Move in",
       "moveOut": "Move out",
       "save": "Save the item",
@@ -308,7 +308,7 @@
       "text": "Text",
       "address": "Address",
       "addressExample": "example.com",
-      "add": "Add the link",
+      "add": "Add link",
       "save": "Save the link"
     },
     "conflict": {

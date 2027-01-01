@@ -172,7 +172,7 @@ class EventFormViewModel(
     }
 
     /**
-     * Save, or Make the event: shows the draft's problems on their fields instead while it has any. A change of
+     * Save, or Add event: shows the draft's problems on their fields instead while it has any. A change of
      * a repeating event asks its scope first; an edit that changed nothing closes the form.
      */
     fun onSave() {

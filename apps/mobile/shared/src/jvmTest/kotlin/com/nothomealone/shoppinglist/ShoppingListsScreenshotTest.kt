@@ -70,7 +70,7 @@ class ShoppingListsScreenshotTest {
             "lists-new" to
                 Scene {
                     onNode(hasContentDescription("New list")).performClick()
-                    waitFor(hasText("Make the list"))
+                    waitFor(hasText("Add list"))
                     onNode(hasSetTextAction()).performTextInput("Camping")
                 },
             "lists-archived" to

@@ -185,7 +185,7 @@ describe("the lists screen", () => {
     const field = within(dialog).getByRole("textbox", { name: "List name" });
     expect(field).toHaveAttribute("maxLength", "80");
     await user.type(field, "  Party  ");
-    await user.click(within(dialog).getByRole("button", { name: "Make the list" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add list" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Party" })).toBeVisible();
     expect(screen.queryByRole("dialog", { name: "New list" })).toBeNull();
@@ -212,7 +212,7 @@ describe("the lists screen", () => {
     dialog = screen.getByRole("dialog", { name: "New list" });
     const field = within(dialog).getByRole("textbox", { name: "List name" });
     expect(field).toHaveValue("");
-    await user.click(within(dialog).getByRole("button", { name: "Make the list" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add list" }));
     expect(field).toHaveAccessibleDescription("Give the list a name.");
     expect(field).toHaveFocus();
     await user.keyboard("{Escape}");
@@ -232,7 +232,7 @@ describe("the lists screen", () => {
     await user.click(await screen.findByRole("button", { name: "New list" }));
     const dialog = screen.getByRole("dialog", { name: "New list" });
     await user.type(within(dialog).getByRole("textbox", { name: "List name" }), "Party");
-    await user.click(within(dialog).getByRole("button", { name: "Make the list" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add list" }));
 
     expect(await within(dialog).findByRole("alert")).toBeVisible();
   });
@@ -248,7 +248,7 @@ describe("the lists screen", () => {
     const dialog = screen.getByRole("dialog", { name: "New list" });
     await user.type(within(dialog).getByRole("textbox", { name: "List name" }), "Party");
     goOffline();
-    await user.click(within(dialog).getByRole("button", { name: "Make the list" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add list" }));
 
     expect(within(dialog).getByText("Needs a connection")).toBeVisible();
     expect(screen.getByRole("dialog", { name: "New list" })).toBeVisible();
@@ -273,7 +273,7 @@ describe("the lists screen", () => {
       "Only you will see it. You can share it with the family later.",
     );
     await user.click(checkbox);
-    await user.click(screen.getByRole("button", { name: "Make the list" }));
+    await user.click(screen.getByRole("button", { name: "Add list" }));
 
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);

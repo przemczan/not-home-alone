@@ -2576,8 +2576,8 @@
   <string name="common_just_say_it_done">Gotowe</string>
   <string name="common_just_say_it_due">termin: %1$s</string>
   <string name="common_just_say_it_failures_changed">Zdanie nie zostało wysłane: dostawca AI właśnie się zmienił.</string>
-  <string name="common_just_say_it_failures_needs_admin">Dostawcą AI musi zająć się administrator.</string>
-  <string name="common_just_say_it_failures_not_answering">Dostawca AI nie odpowiada. Spróbuj ponownie za chwilę.</string>
+  <string name="common_just_say_it_failures_needs_admin">„Po prostu powiedz” wymaga uwagi administratora.</string>
+  <string name="common_just_say_it_failures_not_answering">„Po prostu powiedz” teraz nie działa. Spróbuj ponownie za chwilę.</string>
   <string name="common_just_say_it_failures_not_usable">To się nie udało. Spróbuj powiedzieć to inaczej.</string>
   <string name="common_just_say_it_failures_nothing_found">Nie ma w tym nic do dodania.</string>
   <string name="common_just_say_it_failures_off">„Po prostu powiedz” jest teraz wyłączone.</string>

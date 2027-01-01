@@ -384,6 +384,7 @@ private fun MemberRow(
                 onClick = actions.onOpenHistory,
                 icon = Res.drawable.ic_history,
                 onOptions = onOptions,
+                main = false,
             )
         }
 
@@ -399,6 +400,7 @@ private fun MemberRow(
                 onClick = onMessage ?: actions.onBack,
                 icon = if (onMessage != null) Res.drawable.ic_message_circle else Res.drawable.ic_maximize,
                 onOptions = onOptions,
+                main = false,
             )
         }
     }

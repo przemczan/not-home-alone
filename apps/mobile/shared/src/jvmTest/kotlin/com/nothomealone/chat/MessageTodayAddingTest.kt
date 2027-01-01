@@ -101,12 +101,12 @@ class MessageTodayAddingTest {
         runComposeUiTest {
             openTheForm()
 
-            waitFor(button("Make a room"))
-            onNode(button("Make a room")).performClick()
+            waitFor(button("Add room"))
+            onNode(button("Add room")).performClick()
             waitFor(hasSetTextAction())
             onNode(hasSetTextAction()).performTextInput("Books")
             onNode(hasText("Everyone")).performClick()
-            onNode(button("Make the room")).performClick()
+            onNode(button("Add room")).performClick()
             waitUntil(timeoutMillis = 5_000) { events.size == 2 }
 
             assertEquals(listOf("closed", "push ${ConversationRoute("c-made-1")}"), events)

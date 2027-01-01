@@ -540,6 +540,7 @@ private fun HistoryRow(
                 icon = Res.drawable.ic_message_circle,
                 onClick = onMessage,
                 onOptions = onOptions,
+                main = false,
             )
         }
 
@@ -549,6 +550,7 @@ private fun HistoryRow(
                 icon = Res.drawable.ic_bell,
                 onClick = actions.onOpenPlaces,
                 onOptions = onOptions,
+                main = false,
             )
         }
     }

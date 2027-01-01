@@ -252,7 +252,14 @@ internal fun licencePanel(
         onClose = onClose,
         row =
             page?.let {
-                { DockButtonRow(text = stringResource(button), icon = Res.drawable.ic_external_link, onClick = { onOpen(it) }) }
+                {
+                    DockButtonRow(
+                        text = stringResource(button),
+                        icon = Res.drawable.ic_external_link,
+                        onClick = { onOpen(it) },
+                        main = false,
+                    )
+                }
             },
     ) {
         PanelTitle(name, supporting = licence)

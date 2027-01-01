@@ -151,6 +151,7 @@ private fun OpenCurrentRow(
     onClick = onClick,
     enabled = enabled,
     modifier = Modifier.testTag("document-open-current"),
+    main = false,
 )
 
 @Composable

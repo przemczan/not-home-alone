@@ -60,7 +60,7 @@ data class NewInvitation(
 /** How long an invitation's link works, in days, as the web offers them; the second is chosen first. */
 val INVITATION_LIFETIMES_IN_DAYS: List<Int> = listOf(1, 7, 30)
 
-/** "Create the account". */
+/** "Create account". */
 data class NewMember(
     val displayName: String,
     val username: String,
@@ -99,7 +99,7 @@ sealed interface InvitationEmail {
 
 enum class EmailFailure { ConnectionFailed, AuthenticationFailed, Rejected }
 
-/** A member made with "Create the account", and the set-up link they choose a password with. */
+/** A member made with "Create account", and the set-up link they choose a password with. */
 data class AddedMember(
     val member: AdminMember,
     val setupLink: IssuedLink,

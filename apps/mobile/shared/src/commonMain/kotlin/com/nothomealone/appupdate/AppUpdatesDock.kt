@@ -137,7 +137,7 @@ private fun versionPanel(
                     choices = listOf(DockChoice(notes, openNotes)),
                 )
             } else {
-                DockButtonRow(text = notes, icon = Res.drawable.ic_external_link, onClick = openNotes)
+                DockButtonRow(text = notes, icon = Res.drawable.ic_external_link, onClick = openNotes, main = false)
             }
         },
     ) {

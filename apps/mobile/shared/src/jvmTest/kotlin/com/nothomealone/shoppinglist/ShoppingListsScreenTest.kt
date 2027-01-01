@@ -148,10 +148,10 @@ class ShoppingListsScreenTest {
             showLists(ShoppingStates.listsState())
 
             onNode(iconButton("New list")).performClick()
-            waitFor(button("Make the list"))
+            waitFor(button("Add list"))
             onNode(hasSetTextAction()).performTextInput("Party")
             onNode(hasText("Only me") and hasRole(Role.RadioButton)).performClick()
-            tap("Make the list")
+            tap("Add list")
 
             assertEquals(listOf("create Party private=true"), events)
         }

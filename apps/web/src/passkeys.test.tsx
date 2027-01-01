@@ -524,7 +524,7 @@ describe("Account › Sign-in methods › Passkeys", () => {
         "Recovery codes exist only while signing in asks for a second step: when you're an admin, or have an authenticator app. A passkey alone brings none.",
       ),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Make new codes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create new codes" })).toBeNull();
   });
 });
 
@@ -585,7 +585,7 @@ describe("an admin whose passkey came before their admin mark", () => {
     await user.click(screen.getByRole("link", { name: "Save your recovery codes" }));
 
     expect(await screen.findByRole("button", { name: "Save your recovery codes" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Make new codes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create new codes" })).toBeNull();
   });
 });
 

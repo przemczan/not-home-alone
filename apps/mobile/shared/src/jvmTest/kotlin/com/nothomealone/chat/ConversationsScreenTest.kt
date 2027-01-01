@@ -144,7 +144,7 @@ class ConversationsScreenTest {
             showChats()
 
             type("jan")
-            waitFor(button("Make a room called “jan”"))
+            waitFor(button("Add a room called “jan”"))
             onNode(button("Jan's birthday")).assertExists()
             onNode(button("Jan")).assertExists()
             assertGone("Parents")
@@ -153,11 +153,11 @@ class ConversationsScreenTest {
 
             // The name goes into the form, which asks who sees the room before it is made.
             type("Ski trip")
-            waitFor(button("Make a room called “Ski trip”"))
-            tap("Make a room called “Ski trip”")
+            waitFor(button("Add a room called “Ski trip”"))
+            tap("Add a room called “Ski trip”")
             waitFor(hasText("Who sees it"))
             onNode(hasText("Everyone")).performClick()
-            tap("Make the room")
+            tap("Add room")
             assertEquals("room Ski trip", events.last())
         }
 
@@ -167,11 +167,11 @@ class ConversationsScreenTest {
             showChats()
 
             onNode(newChat).performClick()
-            waitFor(button("Make a room"))
-            tap("Make a room")
+            waitFor(button("Add room"))
+            tap("Add room")
             waitFor(hasText("Who sees it"))
             type("Surprise")
-            onNode(button("Make the room")).assertIsNotEnabled()
+            onNode(button("Add room")).assertIsNotEnabled()
             tap("Tomek")
             tap("Ola")
             onNode(hasText("2 picked")).assertExists()
@@ -180,8 +180,8 @@ class ConversationsScreenTest {
             onNode(hasContentDescription("Close")).performClick()
             waitFor(hasText("Discard your changes?"))
             onNode(hasContentDescription("Close")).performClick()
-            waitFor(button("Make the room"))
-            tap("Make the room")
+            waitFor(button("Add room"))
+            tap("Add room")
             assertEquals(listOf("private Surprise $TOMEK,$OLA"), events)
         }
 
@@ -223,7 +223,7 @@ class ConversationsScreenTest {
             waitFor(button("Search messages for “ján”"))
             // Found whatever the accent.
             onNode(button("Jan")).assertExists()
-            assertGone("Make a room called “ján”")
+            assertGone("Add a room called “ján”")
         }
 
     @Test
@@ -234,6 +234,6 @@ class ConversationsScreenTest {
             onNode(newChat).assertDoesNotExist()
             type("zoo")
             waitFor(hasText("No rooms or people match “zoo”."))
-            assertGone("Search messages for “zoo”", "Make a room called “zoo”")
+            assertGone("Search messages for “zoo”", "Add a room called “zoo”")
         }
 }

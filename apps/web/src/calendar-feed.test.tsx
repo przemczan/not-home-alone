@@ -95,7 +95,7 @@ describe("Calendar › Phone calendar", () => {
     const card = await section();
     expect(await within(card).findByText(/Anyone with the link sees your events/)).toBeVisible();
     await user.click(within(card).getByRole("switch", { name: "Only events I take part in" }));
-    await user.click(within(card).getByRole("button", { name: "Make link" }));
+    await user.click(within(card).getByRole("button", { name: "Create link" }));
 
     const sheet = await madeLink();
     // A Vaul bottom sheet on a phone, with no handle to drag it away and no close button.
@@ -138,7 +138,7 @@ describe("Calendar › Phone calendar", () => {
     });
     const { user } = open();
 
-    await user.click(await within(await section()).findByRole("button", { name: "Make link" }));
+    await user.click(await within(await section()).findByRole("button", { name: "Create link" }));
 
     const dialog = await madeLink();
     expect(dialog).not.toHaveAttribute("data-vaul-drawer");
@@ -163,7 +163,7 @@ describe("Calendar › Phone calendar", () => {
     });
     const { user } = open();
 
-    await user.click(await within(await section()).findByRole("button", { name: "Make link" }));
+    await user.click(await within(await section()).findByRole("button", { name: "Create link" }));
     const sheet = await madeLink();
     await user.click(within(sheet).getByRole("button", { name: "Copy" }));
 
@@ -182,7 +182,7 @@ describe("Calendar › Phone calendar", () => {
     const { user } = open();
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
 
-    await user.click(await within(await section()).findByRole("button", { name: "Make link" }));
+    await user.click(await within(await section()).findByRole("button", { name: "Create link" }));
     const sheet = await madeLink();
     await user.click(within(sheet).getByRole("button", { name: "Copy" }));
 
@@ -206,7 +206,7 @@ describe("Calendar › Phone calendar", () => {
     expect(await within(card).findByText(/Made on .*, last fetched /)).toBeVisible();
     expect(within(card).getByText("Active")).toBeVisible();
     expect(within(card).queryByText(FEED)).toBeNull();
-    expect(within(card).queryByRole("button", { name: "Make link" })).toBeNull();
+    expect(within(card).queryByRole("button", { name: "Create link" })).toBeNull();
   });
 
   it("asks before making a new link, then shows its address once", async () => {
@@ -218,12 +218,12 @@ describe("Calendar › Phone calendar", () => {
     const { user } = open();
 
     const card = await section();
-    await user.click(await within(card).findByRole("button", { name: "Make a new link" }));
+    await user.click(await within(card).findByRole("button", { name: "Create new link" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/old link stops working/)).toBeVisible();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
 
-    await user.click(within(dialog).getByRole("button", { name: "Make new link" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create new link" }));
     const sheet = await madeLink();
     expect(within(sheet).getByRole("textbox", { name: "Feed link" })).toHaveTextContent(FEED);
     expect(within(sheet).getByText("Shown only this once")).toBeVisible();
@@ -254,7 +254,7 @@ describe("Calendar › Phone calendar", () => {
     expect(calls.some((call) => call.method === "DELETE")).toBe(false);
 
     await user.click(within(dialog).getByRole("button", { name: "Turn off feed" }));
-    expect(await within(card).findByRole("button", { name: "Make link" })).toBeVisible();
+    expect(await within(card).findByRole("button", { name: "Create link" })).toBeVisible();
     expect(calls.some((call) => call.method === "DELETE" && call.path === linkUrl)).toBe(true);
   });
 
@@ -328,7 +328,7 @@ describe("Calendar › Members' feed links", () => {
     });
     open();
 
-    await within(await section()).findByRole("button", { name: "Make link" });
+    await within(await section()).findByRole("button", { name: "Create link" });
     expect(screen.queryByRole("table")).toBeNull();
     expect(calls.some((call) => call.path === linksUrl)).toBe(false);
   });

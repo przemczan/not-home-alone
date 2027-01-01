@@ -236,7 +236,7 @@
     "stepPlaceholder": "Add a step",
     "addStep": "Add a step",
     "removeStep": "Remove step {{number}}",
-    "create": "Make the task",
+    "create": "Add task",
     "save": "Save changes",
     "cancel": "Cancel",
     "assigneeNotAllowed": "The task can't be given to this member.",

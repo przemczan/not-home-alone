@@ -75,7 +75,7 @@
     "placesBody": "It covers only ticked places and members who allow it. Someone else may still be there.",
     "placesTold": "Told: which member and which place, by id. Places a Parent ticked: {{places}}.",
     "placesNoneTicked": "No place is ticked yet, so neither of these happens. A Parent ticks them under Location › Places.",
-    "make": "Make the webhook",
+    "make": "Add webhook",
     "save": "Save changes",
     "saved": "{{name}} saved"
   },
@@ -89,7 +89,7 @@
     "copied": "Copied",
     "copyFailed": "Couldn't copy it. It's selected, so copy it yourself.",
     "onceTitle": "You won't see it again",
-    "onceBody": "If it gets lost, make a new one.",
+    "onceBody": "If it gets lost, create a new one.",
     "done": "Done"
   },
   "page": {
@@ -148,7 +148,7 @@
     "address-not-allowed": "The address leads where this webhook may not go. Check whether it is in the home network, and the box for that under Edit.",
     "unreachable": "The address couldn't be reached. Check that it is right and that the other side is running.",
     "timed-out": "The address didn't answer in 10 seconds.",
-    "secret-unreadable": "The server can't read the signing secret, so nothing was sent. Make a new one."
+    "secret-unreadable": "The server can't read the signing secret, so nothing was sent. Create a new one."
   },
   "deliveries": {
     "title": "Last deliveries",

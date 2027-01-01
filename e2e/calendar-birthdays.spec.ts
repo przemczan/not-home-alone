@@ -99,7 +99,7 @@ test("a Parent adds Grandma's birthday with her year of birth, and sees the age 
     await form.getByLabel("Title").fill(grandma);
     await form.getByLabel("Start date").fill(today);
     await form.getByLabel("Year of birth").fill(String(birthYear));
-    await form.getByRole("button", { name: "Make the event" }).click();
+    await form.getByRole("button", { name: "Add event" }).click();
     // Saving goes back to the calendar the form was opened over.
     await expect(form).toBeHidden();
     await expect(parent).toHaveURL(calendarAddress);

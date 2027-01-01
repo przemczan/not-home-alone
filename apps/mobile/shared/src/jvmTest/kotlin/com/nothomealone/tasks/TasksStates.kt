@@ -5,7 +5,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.madethrough.MadeThrough
 import com.nothomealone.madethrough.ThroughConnection
 import com.nothomealone.members.Member
-import com.nothomealone.members.MemberState
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.repeat.Repeat
 import com.nothomealone.repeat.RepeatEnd
@@ -45,10 +45,10 @@ object TasksStates {
 
     val members: List<Member> =
         listOf(
-            Member(ME, "Anna", "teal", null, MemberState.Active),
-            Member(OTHER, "Ola", "pink", null, MemberState.Active),
-            Member(JAN, "Jan", "green", null, MemberState.Active),
-            Member(TOMEK, "Tomek", "orange", null, MemberState.Active),
+            SamplePerson.Anna.member(ME),
+            SamplePerson.Ola.member(OTHER),
+            SamplePerson.Jan.member(JAN),
+            SamplePerson.Tomek.member(TOMEK),
         )
 
     /** Anna as a Parent who may edit, with Rewards on, the design's viewer. */

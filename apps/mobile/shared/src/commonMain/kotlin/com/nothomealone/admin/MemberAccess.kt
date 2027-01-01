@@ -73,7 +73,7 @@ fun memberSections(
 data class AddMemberChoices(
     /** "Invite with a link", an admin's only. */
     val invite: Boolean,
-    /** The roles "Create the account" may give; empty when it isn't offered. */
+    /** The roles "Create account" may give; empty when it isn't offered. */
     val createRoles: List<MemberRole>,
 ) {
     val any: Boolean get() = invite || createRoles.isNotEmpty()

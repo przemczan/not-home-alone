@@ -179,7 +179,7 @@ class NoteChanges(
         onDeleted(NotesNotice.Deleted(note))
     }
 
-    /** "Make the folder"; with [fileNote], as from the folder panel, the note is filed in it once made. */
+    /** "Add folder"; with [fileNote], as from the folder panel, the note is filed in it once made. */
     fun makeFolder(
         name: String,
         colour: NoteColour,

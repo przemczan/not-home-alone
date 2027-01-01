@@ -66,7 +66,7 @@ export async function makeTask(page: Page, task: NewTask): Promise<void> {
     await form.getByRole("button", { name: "Add a step" }).click();
     await form.getByLabel(`Step ${String(index + 1)}`, { exact: true }).fill(step);
   }
-  await form.getByRole("button", { name: "Make the task" }).click();
+  await form.getByRole("button", { name: "Add task" }).click();
   await expect(page.getByText(`${task.title} added.`)).toBeVisible();
   await expect(page).toHaveURL(/\/tasks$/);
   await chooseTab(page, "All");
@@ -199,7 +199,7 @@ export async function makeReward(
   const dialog = page.getByRole("dialog", { name: "New reward" });
   await dialog.getByLabel("Name").fill(reward.name);
   await dialog.getByLabel("Cost", { exact: true }).fill(String(reward.cost));
-  await dialog.getByRole("button", { name: "Add the reward" }).click();
+  await dialog.getByRole("button", { name: "Add reward" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(rewardsRow(page, "Rewards", reward.name)).toBeVisible();
 }

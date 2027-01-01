@@ -555,7 +555,7 @@ describe("Members", () => {
     const dialog = await openAddMember(user);
     // Opened from Members, it starts on the account.
     const way = within(dialog).getByRole("radiogroup", { name: "How they join" });
-    expect(within(way).getByRole("radio", { name: "Create the account" })).toBeChecked();
+    expect(within(way).getByRole("radio", { name: "Create account" })).toBeChecked();
     const role = within(dialog).getByRole("radiogroup", { name: "Role" });
     expect(within(role).getByRole("radio", { name: "Child" })).toBeChecked();
     expect(within(role).getByRole("radio", { name: "Parent" })).not.toBeChecked();

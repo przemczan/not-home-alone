@@ -496,6 +496,7 @@ private fun TodayDock(
                     icon = Res.drawable.ic_bell,
                     onClick = navigator::openNotifications,
                     onOptions = onOptions,
+                    main = false,
                 )
             }
 

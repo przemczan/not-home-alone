@@ -627,7 +627,7 @@ const cases: Readonly<Record<string, Case>> = {
         onOpenChange={() => undefined}
         title="New folder"
         description="Folders are your own."
-        primary={{ label: "Make the folder" }}
+        primary={{ label: "Add folder" }}
         cancelLabel="Cancel"
         closeLabel="Close"
         onSubmit={() => undefined}

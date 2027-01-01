@@ -227,10 +227,10 @@ class CalendarFeedTest {
             showScreen(model)
 
             onNode(hasTestTag("feed-renew")).performClick()
-            waitFor(hasText("Make a new link?"))
+            waitFor(hasText("Create a new link?"))
             assertTrue(repository.feedWrites.isEmpty())
 
-            onNode(hasText("Make a new link") and hasRole(Role.Button) and !hasTestTag("feed-renew")).performClick()
+            onNode(hasText("Create new link") and hasRole(Role.Button) and !hasTestTag("feed-renew")).performClick()
             waitFor(panelTitle)
 
             assertEquals(listOf("make false"), repository.feedWrites)

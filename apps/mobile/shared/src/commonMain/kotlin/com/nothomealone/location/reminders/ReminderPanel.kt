@@ -161,6 +161,7 @@ internal fun reminderPanel(
                         onClick = { actions.onEdit(reminder) },
                         onOptions = onOptions,
                         busy = busy,
+                        main = false,
                     )
                 }
             }

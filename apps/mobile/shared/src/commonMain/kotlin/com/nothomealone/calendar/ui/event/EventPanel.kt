@@ -158,6 +158,7 @@ private fun EventRow(
             onOptions = onOptions,
             enabled = event != null,
             secondary = event?.let { DockAction(comments, Res.drawable.ic_message_square, count, onClick = openComments) },
+            main = false,
         )
     } else {
         DockButtonRow(
@@ -166,6 +167,7 @@ private fun EventRow(
             onClick = openComments,
             onOptions = onOptions,
             enabled = event != null,
+            main = false,
         )
     }
 }

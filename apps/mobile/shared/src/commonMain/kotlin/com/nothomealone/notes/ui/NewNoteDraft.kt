@@ -126,7 +126,7 @@ class NewNoteDraft(
 
     fun choose(change: (NewNoteOptions) -> NewNoteOptions) = mutableState.update { it.copy(options = change(it.options)) }
 
-    /** "Make the folder" from the draft's options: the note goes in it. */
+    /** "Add folder" from the draft's options: the note goes in it. */
     fun makeFolder(
         name: String,
         colour: NoteColour,

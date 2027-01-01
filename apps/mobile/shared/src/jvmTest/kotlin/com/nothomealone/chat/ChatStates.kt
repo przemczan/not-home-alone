@@ -19,6 +19,7 @@ import com.nothomealone.data.cache.LoadState
 import com.nothomealone.links.ResolvedLink
 import com.nothomealone.members.Member
 import com.nothomealone.members.MemberState
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.ui.mentions.mentionToken
 import kotlin.time.Instant
 
@@ -56,11 +57,11 @@ object ChatStates {
 
     val members =
         listOf(
-            member(ANNA, "Anna", "teal"),
-            member(TOMEK, "Tomek", "orange"),
-            member(OLA, "Ola", "pink"),
-            member(JAN, "Jan", "green"),
-            member(GRANDMA, "Grandma", "violet", MemberState.Removed),
+            SamplePerson.Anna.member(ANNA),
+            SamplePerson.Tomek.member(TOMEK),
+            SamplePerson.Ola.member(OLA),
+            SamplePerson.Jan.member(JAN),
+            SamplePerson.Ewa.member(GRANDMA, displayName = "Grandma", state = MemberState.Removed),
         )
 
     /** What a member may do: [all] for the room's maker, [postOnly] for General and a direct message. */

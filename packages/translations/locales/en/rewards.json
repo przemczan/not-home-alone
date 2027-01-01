@@ -143,7 +143,7 @@
     "costLabel": "Cost",
     "costHint": "From 1 to {{max, number}}.",
     "costInvalid": "Enter a whole number from 1 to {{max, number}}.",
-    "create": "Add the reward",
+    "create": "Add reward",
     "save": "Save changes",
     "notEnoughPoints": "You don't have enough points for this reward.",
     "switchedOff": "This reward is switched off, so it can't be bought.",

@@ -118,7 +118,7 @@ class TaskFormViewModel(
         }
     }
 
-    /** Make the task, or Save the task: with problems its fields say which, and editing with no changes only closes. */
+    /** Add task, or Save the task: with problems its fields say which, and editing with no changes only closes. */
     fun onSave() {
         val state = form.value
         val withPoints = withPoints(state.draft, viewerState.value)

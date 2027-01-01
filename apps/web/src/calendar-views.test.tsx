@@ -369,12 +369,12 @@ describe("the calendar's card", () => {
     stubApi(platform(() => []));
     const { user } = renderApp("/calendar?view=list", surfaces);
 
-    expect(await screen.findByText("Events you and your family make show here.")).toBeVisible();
+    expect(await screen.findByText("Events you and your family add show here.")).toBeVisible();
     expect(screen.getByText("Nothing planned.", { selector: "p" })).toBeVisible();
 
     await user.click(screen.getByRole("radio", { name: "Month" }));
     expect(await screen.findByRole("link", { name: /December 16, 2026/ })).toBeVisible();
-    expect(screen.queryByText("Events you and your family make show here.")).toBeNull();
+    expect(screen.queryByText("Events you and your family add show here.")).toBeNull();
   });
 });
 

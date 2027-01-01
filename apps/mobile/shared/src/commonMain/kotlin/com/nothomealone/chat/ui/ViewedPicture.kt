@@ -117,6 +117,7 @@ internal fun ViewedPicture(
                             icon = Res.drawable.ic_download,
                             onClick = { actions.onDownload(viewed.file) },
                         ),
+                    main = reply != null,
                 )
             }
         },

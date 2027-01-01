@@ -505,6 +505,7 @@ private fun MapRow(
         enabled = !waits,
         onOptions = onOptions,
         secondary = uiState.yourDot?.let { DockAction(showYou, Res.drawable.ic_locate_fixed, onClick = camera::showYou) },
+        main = text != Res.string.location_map_controls_show_everyone,
     )
 }
 

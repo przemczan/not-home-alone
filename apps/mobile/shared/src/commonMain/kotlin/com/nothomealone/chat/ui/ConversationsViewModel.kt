@@ -96,10 +96,10 @@ class ConversationsViewModel(
     /** Pull to refresh and "Try again". */
     suspend fun refresh() = repository.refreshConversations()
 
-    /** "Make the room" for everyone; the form checks there is a name. */
+    /** "Add room" for everyone; the form checks there is a name. */
     fun onCreateRoom(name: String) = openOnceMade { repository.createRoom(name.trim()) }
 
-    /** "Make the room" for its members only; the form checks there is a name and a member. */
+    /** "Add room" for its members only; the form checks there is a name and a member. */
     fun onCreatePrivateRoom(
         name: String,
         memberIds: List<String>,

@@ -138,12 +138,14 @@ private fun DocumentRow(
             busy = file?.id in uiState.busyFiles,
             onOptions = onOptions,
             modifier = Modifier.testTag("document-main"),
+            main = false,
         )
         return
     }
     val edit = DockAction(stringResource(Res.string.documents_document_edit), Res.drawable.ic_pencil, onClick = actions.onEdit)
     val renew = DockAction(stringResource(Res.string.documents_document_renew), Res.drawable.ic_refresh_cw, onClick = actions.onRenew)
-    val (main, secondary) = if (document.summary.stateOn(uiState.viewer.today).isDue) renew to edit else edit to renew
+    val isDue = document.summary.stateOn(uiState.viewer.today).isDue
+    val (main, secondary) = if (isDue) renew to edit else edit to renew
     DockButtonRow(
         text = main.label,
         icon = main.icon,
@@ -151,6 +153,7 @@ private fun DocumentRow(
         onOptions = onOptions,
         secondary = secondary,
         modifier = Modifier.testTag("document-main"),
+        main = isDue,
     )
 }
 

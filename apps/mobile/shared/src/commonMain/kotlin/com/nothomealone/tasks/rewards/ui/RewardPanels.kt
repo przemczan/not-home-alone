@@ -331,6 +331,7 @@ internal fun shortPanel(
                 icon = Res.drawable.ic_square_check,
                 onClick = closeThen(actions.onSeeTasks),
                 modifier = Modifier.testTag("rewards-see-tasks"),
+                main = false,
             )
         },
     ) {

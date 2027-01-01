@@ -20,6 +20,7 @@ import com.nothomealone.resources.chat_typing_two
 import com.nothomealone.resources.chat_unknown_member
 import com.nothomealone.resources.mobile_newer_app_date
 import com.nothomealone.resources.mobile_notifications_day_and_month
+import com.nothomealone.text.shortMonthName
 import com.nothomealone.today.monthName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -88,13 +89,14 @@ internal fun dayLabel(
         else -> dayAndMonth(date, today)
     }
 
-/** "13 December", with the year when it isn't this one. */
+/** "13 December", or "13 Dec" with a [shortMonth], and with the year when it isn't this one. */
 @Composable
 internal fun dayAndMonth(
     date: LocalDate,
     today: LocalDate,
+    shortMonth: Boolean = false,
 ): String {
-    val month = stringResource(monthName(date.month))
+    val month = stringResource(if (shortMonth) shortMonthName(date.month) else monthName(date.month))
     return if (date.year == today.year) {
         stringResource(Res.string.mobile_notifications_day_and_month, date.day.toString(), month)
     } else {

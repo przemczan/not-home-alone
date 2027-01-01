@@ -18,7 +18,7 @@ In **Settings › Integrations**, under **Webhooks**, press **New webhook**:
    - For a service on the server itself, use the server's address in your home
      network, not `localhost` or `127.0.0.1`.
 2. Tick **What it is told about**.
-3. Press **Make the webhook** and copy the **signing secret**. You won't see it
+3. Press **Add webhook** and copy the **signing secret**. You won't see it
    again.
 
 Once the other side runs, open the webhook and press **Send a test**.

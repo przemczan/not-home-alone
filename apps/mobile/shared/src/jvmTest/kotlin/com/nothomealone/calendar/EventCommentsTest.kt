@@ -52,7 +52,7 @@ class EventCommentsTest {
     /** Tomek's comment, a Child's. */
     private val tomeks = Comment("c1", "m2", "Who takes the towels?", Instant.parse("2026-12-21T09:00:00Z"))
     private val field = hasSetTextAction() and hasContentDescription("Write a comment")
-    private val send = hasContentDescription("Add the comment") and hasRole(Role.Button)
+    private val send = hasContentDescription("Add comment") and hasRole(Role.Button)
 
     /** Swimming's comments, opened from its panel, as the member of [permissions]. */
     private fun thread(

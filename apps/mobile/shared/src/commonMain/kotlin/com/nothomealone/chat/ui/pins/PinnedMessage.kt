@@ -97,6 +97,7 @@ internal fun pinPanel(
                 text = stringResource(Res.string.chat_screens_show_in_chat),
                 icon = Res.drawable.ic_message_circle,
                 onClick = closeThen { actions.onShowInChat(message.id) },
+                main = false,
             )
         },
     ) {

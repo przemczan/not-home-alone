@@ -55,7 +55,7 @@ class ShoppingListsViewModel(
     /** The changes to a list itself, from its options. */
     val list: ListActions = changes.listActions(repository)
 
-    /** "Make the list": the form checks there is a name. */
+    /** "Add list": the form checks there is a name. */
     fun onCreate(
         name: String,
         isPrivate: Boolean,

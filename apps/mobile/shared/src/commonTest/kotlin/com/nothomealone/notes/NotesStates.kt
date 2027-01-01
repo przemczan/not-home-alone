@@ -3,8 +3,8 @@ package com.nothomealone.notes
 import com.nothomealone.auth.MemberRole
 import com.nothomealone.data.cache.LoadState
 import com.nothomealone.members.Member
-import com.nothomealone.members.MemberState
 import com.nothomealone.members.MembersRepository
+import com.nothomealone.members.SamplePerson
 import com.nothomealone.modules.ModulePermission
 import com.nothomealone.notes.data.Note
 import com.nothomealone.notes.data.NoteColour
@@ -38,9 +38,9 @@ object NotesStates {
 
     val members =
         listOf(
-            Member("m1", "Anna Nowak", "teal", avatarUrl = null, state = MemberState.Active),
-            Member("m2", "Tomek Nowak", "orange", avatarUrl = null, state = MemberState.Active),
-            Member("m3", "Ola Nowak", "violet", avatarUrl = null, state = MemberState.Active),
+            SamplePerson.Anna.member("m1", displayName = "Anna Nowak"),
+            SamplePerson.Tomek.member("m2", displayName = "Tomek Nowak"),
+            SamplePerson.Ola.member("m3", displayName = "Ola Nowak"),
         )
 
     /** The family's [members], loaded. */

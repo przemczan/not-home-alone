@@ -32,7 +32,7 @@ struct LookAndHabitsJourney {
         try robot.openMainScreen("Calendar")
         try robot.tap("New event")
         try robot.typeInFocusedField("Dentist")
-        try robot.expectAboveKeyboard("Make the event")
+        try robot.expectAboveKeyboard("Add event")
         robot.keepScreenshot("form-above-keyboard")
 
         // The first swipe only puts the keyboard away, as Back does on Android.
@@ -45,16 +45,16 @@ struct LookAndHabitsJourney {
         // Not "Another time, 15:45", which opens the wheels again.
         try robot.tap(like: "Set *:45")
 
-        try robot.find("Make the event")
+        try robot.find("Add event")
         robot.swipeBack()
         try robot.find("Discard your changes?")
         robot.keepScreenshot("unsaved-changes-question")
         // Back from the question returns to the form.
         robot.swipeBack()
-        try robot.find("Make the event")
+        try robot.find("Add event")
         robot.swipeBack()
         try robot.tap("Discard the changes")
-        try robot.expectGone(containing: "Make the event")
+        try robot.expectGone(containing: "Add event")
     }
 
     private func useDarkTheme() async throws {

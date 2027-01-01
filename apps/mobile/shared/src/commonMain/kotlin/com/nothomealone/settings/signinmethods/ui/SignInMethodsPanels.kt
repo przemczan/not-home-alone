@@ -289,6 +289,7 @@ private fun MethodRow(
             text = stringResource(Res.string.accounts_sign_in_methods_passkeys_rename),
             onClick = closeThenOver(method, actions) { actions.onRenamePasskey(method.passkey) },
             icon = Res.drawable.ic_pencil,
+            main = false,
         )
     }
 
@@ -297,6 +298,7 @@ private fun MethodRow(
             text = stringResource(Res.string.accounts_sign_in_methods_mobile_change_password),
             onClick = closeThenOver(method, actions, actions.onChangePassword),
             icon = Res.drawable.ic_pencil,
+            main = false,
         )
     }
 

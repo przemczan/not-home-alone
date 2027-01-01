@@ -80,6 +80,7 @@ private fun ClosedScreen(
                     text = stringResource(Res.string.common_not_found_back_home),
                     onClick = onGoToToday,
                     icon = Res.drawable.ic_house,
+                    main = false,
                 )
             }
         },

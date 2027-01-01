@@ -423,6 +423,7 @@ private fun NotificationsDock(
                     icon = Res.drawable.ic_check.takeUnless { offline },
                     onOptions = onOptions,
                     enabled = content != null && !offline,
+                    main = false,
                 )
             }
 
@@ -432,6 +433,7 @@ private fun NotificationsDock(
                     text = stringResource(Res.string.mobile_notifications_settings),
                     onClick = onOpenSettings,
                     icon = SettingsIcon,
+                    main = false,
                 )
             }
         }

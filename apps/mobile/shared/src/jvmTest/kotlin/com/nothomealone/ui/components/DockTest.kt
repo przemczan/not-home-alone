@@ -487,7 +487,7 @@ class DockTest {
                         main = DockAction("Send") {},
                         onStop = DockAction("Stop writing") { writing = false }.takeIf { writing },
                         onOptions = {},
-                        mainEnabled = writing,
+                        actionEnabled = writing,
                     ) { modifier -> Box(modifier) }
                 }
             }
@@ -501,6 +501,30 @@ class DockTest {
             waitForIdle()
 
             onNodeWithContentDescription("Stop writing").assertDoesNotExist()
+        }
+
+    @Test
+    fun aWritingRowHasItsSecondActionUntilThereIsAMainOne() =
+        runComposeUiTest {
+            var written by mutableStateOf(false)
+            var attached = 0
+            setContent {
+                NhaTheme {
+                    DockWritingRow(
+                        main = DockAction("Send") {}.takeIf { written },
+                        secondary = DockAction("Attach") { attached++ },
+                    ) { modifier -> Box(modifier) }
+                }
+            }
+            onNodeWithContentDescription("Attach").performClick()
+            assertEquals(1, attached)
+            onNodeWithContentDescription("Send").assertDoesNotExist()
+
+            written = true
+            waitForIdle()
+
+            onNodeWithContentDescription("Send").assertIsEnabled()
+            onNodeWithContentDescription("Attach").assertDoesNotExist()
         }
 
     @Test

@@ -266,4 +266,5 @@ private fun OpenRow(
     icon = Res.drawable.ic_notebook_pen,
     onClick = onClick,
     modifier = Modifier.testTag("note-version-leave"),
+    main = false,
 )

@@ -9,7 +9,7 @@ import { FormActions } from "../FormActions/index.ts";
 
 /** The form's primary action: its submit button. */
 export interface FormDialogPrimary {
-  /** What happens, in the screen's language: "Make the folder", "Save changes". */
+  /** What happens, in the screen's language: "Add folder", "Save changes". */
   label: string;
   /**
    * True while the form saves: the button shows a spinner and the fields are read-only.
@@ -72,7 +72,7 @@ export interface FormDialogProps {
  *   open={open}
  *   onOpenChange={setOpen}
  *   title="New folder"
- *   primary={{ label: "Make the folder", loading: create.isPending }}
+ *   primary={{ label: "Add folder", loading: create.isPending }}
  *   cancelLabel="Cancel"
  *   closeLabel="Close"
  *   error={create.isError ? <Alert tone="danger">The folder wasn't made. Try again.</Alert> : null}

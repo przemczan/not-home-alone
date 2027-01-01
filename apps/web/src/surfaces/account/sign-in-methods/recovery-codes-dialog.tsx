@@ -10,7 +10,7 @@ interface RecoveryCodesDialogProps {
 }
 
 /**
- * New recovery codes, after "Make new codes" or with an admin's first passkey or app: a dialog from
+ * New recovery codes, after "Create new codes" or with an admin's first passkey or app: a dialog from
  * 768px and a sheet below it, as a FormDialog opens. It can't be dismissed: no Cancel, no ✕, and
  * Escape, a click outside or a drag down do nothing (Dialog and Drawer without `onClose`), as the
  * codes are never shown again; only RecoveryCodes' own Done, once they're saved, closes it. Not a

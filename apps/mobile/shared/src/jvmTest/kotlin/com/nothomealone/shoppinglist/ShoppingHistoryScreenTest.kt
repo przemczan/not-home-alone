@@ -120,6 +120,11 @@ class ShoppingHistoryScreenTest {
             tap("Milk")
 
             onNode(hasText("Dairy · Bought 12 times, last on 14 December")).assertExists()
-            assertGone("Add to the list", "Remove from favourites", "Remove from the history", "Make a list first, then add it from here.")
+            assertGone(
+                "Add to the list",
+                "Remove from favourites",
+                "Remove from the history",
+                "Add a list first. Then you can add this from here.",
+            )
         }
 }

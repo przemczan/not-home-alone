@@ -15,7 +15,7 @@ import org.jetbrains.compose.resources.StringResource
  * screen's module never names the one offering it.
  */
 interface NewEventSlot {
-    /** What the action that opens it says: "Make an event". */
+    /** What the action that opens it says: "Add event". */
     val label: StringResource
     val icon: DrawableResource
 

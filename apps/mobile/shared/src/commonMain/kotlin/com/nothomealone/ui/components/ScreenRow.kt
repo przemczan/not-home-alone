@@ -137,7 +137,7 @@ class RowSwipe(
  * A [mark] stands before both, for what isn't said in words, such as that an assistant added it.
  * A search marks the letters it found, [titleMarks] and [supportingMarks].
  * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount.
- * A title that is a sentence, such as a notification's, may take more [titleLines].
+ * Words that are sentences, such as a notification's, may take more [titleLines] and [supportingLines].
  * While rows are picked to act on together, [picked] says whether this one is, with a check at its end (section 3).
  * With [wrap] both texts show in full on as many lines as they need, as in an explanation, whose [lead] stands at its top.
  */
@@ -160,6 +160,7 @@ fun ScreenRow(
     titleMarks: List<IntRange> = emptyList(),
     supportingMarks: List<IntRange> = emptyList(),
     titleLines: Int = 1,
+    supportingLines: Int = 1,
     wrap: Boolean = false,
     picked: Boolean? = null,
     onOptions: (() -> Unit)? = null,
@@ -183,6 +184,7 @@ fun ScreenRow(
                 detail = detail,
                 progress = progress,
                 titleLines = titleLines,
+                supportingLines = supportingLines,
                 wrap = wrap,
                 bar = bar,
                 supportingLead = supportingLead,
@@ -503,6 +505,7 @@ internal fun RowScope.RowWords(
     progress: Float? = null,
     color: Color = NhaTheme.colors.foreground,
     titleLines: Int = 1,
+    supportingLines: Int = 1,
     wrap: Boolean = false,
     bar: RowBar? = null,
     supportingLead: (@Composable () -> Unit)? = null,
@@ -545,7 +548,7 @@ internal fun RowScope.RowWords(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 supportingLead?.invoke()
-                RowLine(marked(supporting, supportingMarks), lineColor, lines)
+                RowLine(marked(supporting, supportingMarks), lineColor, if (wrap) Int.MAX_VALUE else supportingLines)
             }
         }
         if (detail != null) RowLine(AnnotatedString(detail), colors.mutedForeground, lines)

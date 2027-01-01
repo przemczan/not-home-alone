@@ -178,7 +178,7 @@ describe("Account › Sign-in methods", () => {
     expect(
       await screen.findByText("You get recovery codes with your first authenticator app."),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Make new codes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create new codes" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Add app" }));
     const dialog = await screen.findByRole("dialog", { name: "Add an authenticator app" });
     await enterCode(user, "123456");
@@ -277,9 +277,9 @@ describe("Account › Sign-in methods", () => {
     });
     const { user } = renderApp(path);
 
-    await user.click(await screen.findByRole("button", { name: "Make new codes" }));
-    const dialog = await screen.findByRole("dialog", { name: "Make new recovery codes?" });
-    await user.click(within(dialog).getByRole("button", { name: "Make new codes" }));
+    await user.click(await screen.findByRole("button", { name: "Create new codes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create new recovery codes?" });
+    await user.click(within(dialog).getByRole("button", { name: "Create new codes" }));
 
     const confirm = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.type(within(confirm).getByLabelText("Password"), "correct horse battery");
@@ -306,9 +306,9 @@ describe("Account › Sign-in methods", () => {
     });
     const { user } = renderApp(path);
 
-    await user.click(await screen.findByRole("button", { name: "Make new codes" }));
-    const dialog = await screen.findByRole("dialog", { name: "Make new recovery codes?" });
-    await user.click(within(dialog).getByRole("button", { name: "Make new codes" }));
+    await user.click(await screen.findByRole("button", { name: "Create new codes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create new recovery codes?" });
+    await user.click(within(dialog).getByRole("button", { name: "Create new codes" }));
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await user.keyboard("{Escape}");
     expect(dialog).toBeInTheDocument();
@@ -329,9 +329,9 @@ describe("Account › Sign-in methods", () => {
     });
     const { user } = renderApp(path);
 
-    await user.click(await screen.findByRole("button", { name: "Make new codes" }));
-    const dialog = await screen.findByRole("dialog", { name: "Make new recovery codes?" });
-    await user.click(within(dialog).getByRole("button", { name: "Make new codes" }));
+    await user.click(await screen.findByRole("button", { name: "Create new codes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create new recovery codes?" });
+    await user.click(within(dialog).getByRole("button", { name: "Create new codes" }));
 
     const codes = await screen.findByRole("dialog", { name: "Save your recovery codes" });
     expect(within(codes).getAllByRole("listitem")).toHaveLength(recoveryCodes.length);
@@ -346,9 +346,9 @@ describe("Account › Sign-in methods", () => {
     });
     const { user } = renderApp(path);
 
-    await user.click(await screen.findByRole("button", { name: "Make new codes" }));
-    const dialog = await screen.findByRole("dialog", { name: "Make new recovery codes?" });
-    await user.click(within(dialog).getByRole("button", { name: "Make new codes" }));
+    await user.click(await screen.findByRole("button", { name: "Create new codes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create new recovery codes?" });
+    await user.click(within(dialog).getByRole("button", { name: "Create new codes" }));
     const confirm = await screen.findByRole("dialog", { name: "Confirm your password" });
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
 

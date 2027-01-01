@@ -266,7 +266,7 @@ describe("a profile birthday in the views", () => {
     stubApi(platform({ occurrences: [bensBirthday] }));
     const { user } = renderApp(`/calendar?view=list&members=${ANNA}`, surfaces);
 
-    expect(await screen.findByText("Events you and your family make show here.")).toBeVisible();
+    expect(await screen.findByText("Events you and your family add show here.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /^Filters/ }));
     const whose = await screen.findByRole("group", { name: "Whose events" });
     await user.click(within(whose).getByRole("button", { name: "Ben" }));
@@ -296,7 +296,7 @@ describe("Add birthday", () => {
     expect(year).toHaveAttribute("min", "1900");
     expect(year).toHaveAttribute("max", "2026");
     await user.type(year, "1946");
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     // Saved, the form goes back to the list it was opened from.
     await waitFor(() => {
@@ -333,7 +333,7 @@ describe("Add birthday", () => {
     await user.type(screen.getByRole("spinbutton", { name: /^Year of birth/ }), "1990");
     await user.selectOptions(category, "Holiday");
     expect(screen.queryByRole("spinbutton", { name: /^Year of birth/ })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
@@ -351,7 +351,7 @@ describe("Add birthday", () => {
     await user.type(await screen.findByRole("textbox", { name: "Title" }), "Grandma");
     const year = screen.getByRole("spinbutton", { name: /^Year of birth/ });
     await user.type(year, "1950");
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     const reason = "The year of birth must be from 1900 to the year the birthday starts.";
     expect(await screen.findByRole("alert")).toHaveTextContent(reason);

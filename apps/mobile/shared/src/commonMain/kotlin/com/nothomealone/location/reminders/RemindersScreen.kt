@@ -818,6 +818,7 @@ private fun RemindersRow(
                 text = stringResource(Res.string.location_phone_reminders_back_to_map),
                 icon = Res.drawable.ic_map,
                 onClick = actions.onBack,
+                main = false,
             )
         }
 

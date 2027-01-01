@@ -321,6 +321,7 @@ internal fun PlaceContent(
                             icon = Res.drawable.ic_pencil,
                             onClick = actions.onEdit,
                             onOptions = onOptions,
+                            main = false,
                         )
                     }
 
@@ -330,6 +331,7 @@ internal fun PlaceContent(
                             icon = Res.drawable.ic_map,
                             onClick = actions.onOpenInMaps,
                             onOptions = onOptions,
+                            main = false,
                         )
                     }
                 }
@@ -565,6 +567,7 @@ internal fun PlaceUnavailable(
                             text = stringResource(Res.string.location_places_place_back),
                             icon = Res.drawable.ic_map_pin,
                             onClick = onOpenPlaces,
+                            main = false,
                         )
                     }
                 }

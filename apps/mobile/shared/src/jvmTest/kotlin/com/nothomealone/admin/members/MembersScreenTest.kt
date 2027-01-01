@@ -137,7 +137,7 @@ class MembersScreenTest {
             uiState = uiState.copy(addForm = MembersStates.addForm(tomek))
             waitFor(hasText("Only an admin can add a Parent"))
             showsNo("Send a link", "Joins as a")
-            tap(button("Add the child"))
+            tap(button("Add child"))
             assertEquals(listOf("submit"), events)
         }
 
@@ -161,13 +161,13 @@ class MembersScreenTest {
         runTest {
             show(MembersStates.state().copy(addForm = MembersStates.addForm()))
 
-            shows("The link works for", "Make the link")
+            shows("The link works for", "Create link")
             showsNo("Email language")
             onNode(hasContentDescription("Email") and hasSetTextAction()).performTextInput("ewa@poczta.example")
             waitForIdle()
             shows("Email language")
 
-            tap(hasText("Make the account") and hasRole(Role.RadioButton))
+            tap(hasText("Create account") and hasRole(Role.RadioButton))
             showsNo("The link works for")
             onNode(hasContentDescription("Name") and hasSetTextAction()).performTextInput("Łucja Nowak")
             waitForIdle()

@@ -247,6 +247,7 @@ private fun HistoryDockRow(
             onClick = actions.onSeeTasks,
             // Until the viewer is known it could be a Parent's, who adjusts points here.
             enabled = uiState.around.viewer.memberId != null,
+            main = false,
         )
     }
 }

@@ -316,6 +316,7 @@ private fun NewNoteDockRow(
                 icon = Res.drawable.ic_pencil,
                 onClick = mode::write,
                 onOptions = onOptions,
+                main = false,
             )
         }
     }

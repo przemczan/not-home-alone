@@ -27,7 +27,7 @@ In **Settings › Integrations**, under **Home Assistant and other apps**:
    - **Send notifications**, at most 20 an hour and 100 a day;
    - **Create tasks**, at most 50 a day, with Tasks ticked above;
    - **Know which places members are at** ([below](#which-places-members-are-at)).
-4. Press **Make the token**.
+4. Press **Create token**.
 5. Copy the **address** and the **token** into the other app. You won't see the
    token again. Whoever has it can do what you allowed, so keep it as you keep a
    password.

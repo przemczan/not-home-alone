@@ -158,6 +158,7 @@ private fun RestingRow(
                 onClick = { onOpen(OpenedUpdates.PullImage) },
                 onOptions = onOptions,
                 secondary = check,
+                main = false,
             )
         }
 

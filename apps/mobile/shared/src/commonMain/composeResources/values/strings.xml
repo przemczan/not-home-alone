@@ -417,7 +417,7 @@
   <string name="accounts_member_mobile_linked_not_loaded">The linked sign-ins didn't load</string>
   <string name="accounts_member_mobile_linked_sign_in">Linked sign-in</string>
   <string name="accounts_member_mobile_make_admin">Make an admin</string>
-  <string name="accounts_member_mobile_make_setup_link">Make a set-up link</string>
+  <string name="accounts_member_mobile_make_setup_link">Create set-up link</string>
   <string name="accounts_member_mobile_may_do">What %1$s may do</string>
   <string name="accounts_member_mobile_may_do_in_it">What %1$s may do in it</string>
   <string name="accounts_member_mobile_new_password">New password</string>
@@ -544,7 +544,7 @@
   <string name="accounts_members_add_groups_invitation">The invitation</string>
   <string name="accounts_members_add_submit">Add member</string>
   <string name="accounts_members_add_title">Add a member</string>
-  <string name="accounts_members_add_way_create">Create the account</string>
+  <string name="accounts_members_add_way_create">Create account</string>
   <string name="accounts_members_add_way_create_hint">You choose the username and name. They set a password with a set-up link.</string>
   <string name="accounts_members_add_way_invite">Invite with a link</string>
   <string name="accounts_members_add_way_invite_hint">They choose their own username and password. The link works once.</string>
@@ -607,9 +607,9 @@
   <string name="accounts_members_load_failed_hint">Check the connection and try again.</string>
   <string name="accounts_members_loading">Loading the members…</string>
   <string name="accounts_members_mobile_account_hint">Next you get a link where they choose their own password.</string>
-  <string name="accounts_members_mobile_add_child">Add the child</string>
+  <string name="accounts_members_mobile_add_child">Add child</string>
   <string name="accounts_members_mobile_add_child_title">Add a child</string>
-  <string name="accounts_members_mobile_add_member">Add the member</string>
+  <string name="accounts_members_mobile_add_member">Add member</string>
   <string name="accounts_members_mobile_add_typed">Add “%1$s” as a member</string>
   <string name="accounts_members_mobile_admin">admin</string>
   <string name="accounts_members_mobile_as_child_until">As a Child · until %1$s</string>
@@ -629,8 +629,8 @@
   <string name="accounts_members_mobile_email_placeholder">name@example.com</string>
   <string name="accounts_members_mobile_emailed">Emailed %1$s</string>
   <string name="accounts_members_mobile_emailed_to">Emailed to %1$s</string>
-  <string name="accounts_members_mobile_empty_text">The plus below makes a link they can join with, or an account you set up for them.</string>
-  <string name="accounts_members_mobile_empty_text_child">The plus below makes an account for a Child.</string>
+  <string name="accounts_members_mobile_empty_text">The plus below creates a link they can join with, or an account you set up for them.</string>
+  <string name="accounts_members_mobile_empty_text_child">The plus below creates an account for a Child.</string>
   <string name="accounts_members_mobile_empty_title">Add the rest of the family</string>
   <string name="accounts_members_mobile_family_and_modules">Family and modules</string>
   <string name="accounts_members_mobile_find">Find or add a member</string>
@@ -657,8 +657,8 @@
   <string name="accounts_members_mobile_mail_server_refused">The mail server refused the email. Give them the link yourself.</string>
   <string name="accounts_members_mobile_mail_server_sign_in">The mail server didn't accept its username or password. Give them the link yourself.</string>
   <string name="accounts_members_mobile_mail_server_unreachable">The mail server can't be reached. Give them the link yourself.</string>
-  <string name="accounts_members_mobile_make_account">Make the account</string>
-  <string name="accounts_members_mobile_make_link">Make the link</string>
+  <string name="accounts_members_mobile_make_account">Create account</string>
+  <string name="accounts_members_mobile_make_link">Create link</string>
   <string name="accounts_members_mobile_name">Name</string>
   <string name="accounts_members_mobile_new_link_ready">A new link is ready</string>
   <string name="accounts_members_mobile_no_mail_server">No mail server is set up. Give them the link yourself.</string>
@@ -669,7 +669,7 @@
   <string name="accounts_members_mobile_offline_field">Add when you're online</string>
   <string name="accounts_members_mobile_only_admin_adds_parent">Only an admin can add a Parent</string>
   <string name="accounts_members_mobile_only_link">Only a link, no email</string>
-  <string name="accounts_members_mobile_only_link_text">It can't be shown again. If it's lost, take the invitation back and make a new one.</string>
+  <string name="accounts_members_mobile_only_link_text">It can't be shown again. If it's lost, take the invitation back and create a new one.</string>
   <string name="accounts_members_mobile_only_once">And only once</string>
   <string name="accounts_members_mobile_optional">optional</string>
   <string name="accounts_members_mobile_parents">Parents</string>
@@ -678,7 +678,7 @@
   <string name="accounts_members_mobile_sent_again">Sent to %1$s. The earlier link stopped working</string>
   <string name="accounts_members_mobile_setup_link_title">A link for %1$s</string>
   <string name="accounts_members_mobile_share_another_way">Share it another way</string>
-  <string name="accounts_members_mobile_shown_once">This is the only time it's shown. Closing it without a copy means making a new one.</string>
+  <string name="accounts_members_mobile_shown_once">This is the only time it's shown. Closing it without a copy means creating a new one.</string>
   <string name="accounts_members_mobile_take_back">Take the invitation back</string>
   <string name="accounts_members_mobile_take_back_act">Take it back</string>
   <string name="accounts_members_mobile_take_back_text">The link stops working at once. Whoever has it can't join with it.</string>
@@ -1128,14 +1128,14 @@
   <string name="accounts_sign_in_methods_loading">Loading your sign-in methods…</string>
   <string name="accounts_sign_in_methods_mobile_account">%1$s account</string>
   <string name="accounts_sign_in_methods_mobile_add_another_way">Add another way to sign in</string>
-  <string name="accounts_sign_in_methods_mobile_add_app">Add the app</string>
+  <string name="accounts_sign_in_methods_mobile_add_app">Add app</string>
   <string name="accounts_sign_in_methods_mobile_add_passkey_about">Sign in with your fingerprint or face, with nothing to remember.</string>
   <string name="accounts_sign_in_methods_mobile_add_way">Add a way to sign in</string>
   <string name="accounts_sign_in_methods_mobile_add_way_about">A passkey is the quickest and safest one</string>
   <string name="accounts_sign_in_methods_mobile_app_about">A code after your password</string>
   <string name="accounts_sign_in_methods_mobile_app_added">Authenticator app · added %1$s</string>
   <string name="accounts_sign_in_methods_mobile_change_password">Change the password</string>
-  <string name="accounts_sign_in_methods_mobile_codes_about">Each signs you in once if you lose your phone. Making new ones stops the old ones from working, and you see the new ones only once.</string>
+  <string name="accounts_sign_in_methods_mobile_codes_about">Each signs you in once if you lose your phone. Creating new ones stops the old ones from working, and you see the new ones only once.</string>
   <string name="accounts_sign_in_methods_mobile_codes_once">You see them only once</string>
   <string name="accounts_sign_in_methods_mobile_codes_saved">I've saved the codes</string>
   <string name="accounts_sign_in_methods_mobile_codes_use">If you lose your phone, each one signs you in once.</string>
@@ -1145,12 +1145,12 @@
   <string name="accounts_sign_in_methods_mobile_enter_code">Enter its code</string>
   <string name="accounts_sign_in_methods_mobile_enter_code_about">The 6 digits it shows for NotHomeAlone</string>
   <string name="accounts_sign_in_methods_mobile_few_codes">Few recovery codes left</string>
-  <string name="accounts_sign_in_methods_mobile_few_codes_text">Make new ones and save them.</string>
+  <string name="accounts_sign_in_methods_mobile_few_codes_text">Create new ones and save them.</string>
   <string name="accounts_sign_in_methods_mobile_getting">Getting your sign-in methods</string>
   <string name="accounts_sign_in_methods_mobile_link_on_web">Link it on the web</string>
   <string name="accounts_sign_in_methods_mobile_linked_accounts">Linked accounts</string>
-  <string name="accounts_sign_in_methods_mobile_make_passkey">Make the passkey</string>
-  <string name="accounts_sign_in_methods_mobile_making_codes">Making the recovery codes</string>
+  <string name="accounts_sign_in_methods_mobile_make_passkey">Create passkey</string>
+  <string name="accounts_sign_in_methods_mobile_making_codes">Creating the recovery codes</string>
   <string name="accounts_sign_in_methods_mobile_name_passkey">Name the passkey</string>
   <string name="accounts_sign_in_methods_mobile_name_passkey_about">So you can tell them apart</string>
   <string name="accounts_sign_in_methods_mobile_never_used">Not used yet</string>
@@ -1222,13 +1222,13 @@
     <item quantity="one">%1$d of %2$s left</item>
     <item quantity="other">%1$d of %2$s left</item>
   </plurals>
-  <string name="accounts_sign_in_methods_recovery_codes_left_hint">Make new ones if you think someone has seen them.</string>
+  <string name="accounts_sign_in_methods_recovery_codes_left_hint">Create new ones if you think someone has seen them.</string>
   <string name="accounts_sign_in_methods_recovery_codes_none">You get recovery codes with your first authenticator app.</string>
-  <string name="accounts_sign_in_methods_recovery_codes_regenerate">Make new codes</string>
-  <string name="accounts_sign_in_methods_recovery_codes_regenerate_dialog_body">Your old codes stop working once the new ones are made. You see the new ones only once, so have somewhere to keep them.</string>
-  <string name="accounts_sign_in_methods_recovery_codes_regenerate_dialog_confirm">Make new codes</string>
-  <string name="accounts_sign_in_methods_recovery_codes_regenerate_dialog_title">Make new recovery codes?</string>
-  <string name="accounts_sign_in_methods_recovery_codes_running_out">You're running out of recovery codes. Make new ones and save them.</string>
+  <string name="accounts_sign_in_methods_recovery_codes_regenerate">Create new codes</string>
+  <string name="accounts_sign_in_methods_recovery_codes_regenerate_dialog_body">Your old codes stop working once the new ones are created. You see the new ones only once, so have somewhere to keep them.</string>
+  <string name="accounts_sign_in_methods_recovery_codes_regenerate_dialog_confirm">Create new codes</string>
+  <string name="accounts_sign_in_methods_recovery_codes_regenerate_dialog_title">Create new recovery codes?</string>
+  <string name="accounts_sign_in_methods_recovery_codes_running_out">You're running out of recovery codes. Create new ones and save them.</string>
   <string name="accounts_sign_in_methods_recovery_codes_save_title">Save your recovery codes</string>
   <string name="accounts_sign_in_methods_recovery_codes_when">Recovery codes exist only while signing in asks for a second step: when you're an admin, or have an authenticator app. A passkey alone brings none.</string>
   <string name="accounts_sign_in_methods_try_again">Try again</string>
@@ -1295,7 +1295,7 @@
   <string name="calendar_birthdays_screen_no_match">No birthday matches</string>
   <string name="calendar_birthdays_screen_none_status">None in the next 12 months</string>
   <string name="calendar_birthdays_screen_remind">Remind me</string>
-  <string name="calendar_birthdays_screen_save">Add the birthday</string>
+  <string name="calendar_birthdays_screen_save">Add birthday</string>
   <string name="calendar_birthdays_screen_sources">From members' profiles and birthday events</string>
   <string name="calendar_birthdays_screen_title">Birthdays</string>
   <string name="calendar_birthdays_screen_whose">Whose birthday?</string>
@@ -1317,7 +1317,7 @@
   <string name="calendar_categories_other">Other</string>
   <string name="calendar_categories_sport">Sport</string>
   <string name="calendar_day_list_new_event">New event on this day</string>
-  <string name="calendar_empty_body">Events you and your family make show here.</string>
+  <string name="calendar_empty_body">Events you and your family add show here.</string>
   <string name="calendar_event_action_failed">That didn't work. Try again.</string>
   <string name="calendar_event_all_day_dates">%1$s, all day</string>
   <string name="calendar_event_already_shared">The event is shared already.</string>
@@ -1374,10 +1374,10 @@
   <string name="calendar_feed_made_fetched">Made on %1$s, last fetched %2$s.</string>
   <string name="calendar_feed_made_never">Made on %1$s, never fetched.</string>
   <string name="calendar_feed_made_title">Your phone calendar link</string>
-  <string name="calendar_feed_make">Make link</string>
+  <string name="calendar_feed_make">Create link</string>
   <string name="calendar_feed_members_actions">Actions</string>
   <string name="calendar_feed_members_confirm">End link</string>
-  <string name="calendar_feed_members_confirm_body">%1$s's phone calendar stops updating. They can make a new link.</string>
+  <string name="calendar_feed_members_confirm_body">%1$s's phone calendar stops updating. They can create a new link.</string>
   <string name="calendar_feed_members_confirm_title">End %1$s's link?</string>
   <string name="calendar_feed_members_done">%1$s's link has ended.</string>
   <string name="calendar_feed_members_empty">No member has a feed link.</string>
@@ -1393,12 +1393,12 @@
   <string name="calendar_feed_only_taking_part_hint">Birthdays are always included.</string>
   <string name="calendar_feed_open">Phone calendar</string>
   <string name="calendar_feed_page_title">Calendar settings</string>
-  <string name="calendar_feed_renew_action">Make a new link</string>
-  <string name="calendar_feed_renew_confirm">Make new link</string>
+  <string name="calendar_feed_renew_action">Create new link</string>
+  <string name="calendar_feed_renew_confirm">Create new link</string>
   <string name="calendar_feed_renew_confirm_body">The old link stops working. Add the new one to your phone's calendar again.</string>
-  <string name="calendar_feed_renew_confirm_title">Make a new link?</string>
+  <string name="calendar_feed_renew_confirm_title">Create a new link?</string>
   <string name="calendar_feed_renew_description">Use it if the link got into the wrong hands or you lost it.</string>
-  <string name="calendar_feed_renew_title">Make a new link</string>
+  <string name="calendar_feed_renew_title">Create new link</string>
   <string name="calendar_feed_screen_add">Add it to a calendar on this phone</string>
   <string name="calendar_feed_screen_copied">Link copied</string>
   <string name="calendar_feed_screen_copy">Copy the link</string>
@@ -1409,8 +1409,8 @@
   <string name="calendar_feed_screen_last_read">On · last read %1$s at %2$s</string>
   <string name="calendar_feed_screen_link_once">It's shown only this once</string>
   <string name="calendar_feed_screen_link_title">Your private link</string>
-  <string name="calendar_feed_screen_make">Make a link</string>
-  <string name="calendar_feed_screen_making">Making the link</string>
+  <string name="calendar_feed_screen_make">Create link</string>
+  <string name="calendar_feed_screen_making">Creating the link</string>
   <string name="calendar_feed_screen_never_read">On · not read yet</string>
   <string name="calendar_feed_screen_no_app">No app on this phone can add it. Copy the link instead.</string>
   <string name="calendar_feed_screen_private">Keep the link private</string>
@@ -1420,7 +1420,7 @@
   <string name="calendar_feed_screen_saved">I've saved the link</string>
   <string name="calendar_feed_screen_turn_off">Turn it off</string>
   <string name="calendar_feed_screen_turn_off_hint">The link stops working</string>
-  <string name="calendar_feed_screen_turn_off_text">The link stops working and your phone's calendar stops updating. You can make a new link later.</string>
+  <string name="calendar_feed_screen_turn_off_text">The link stops working and your phone's calendar stops updating. You can create a new link later.</string>
   <string name="calendar_feed_screen_turn_off_title">Turn off the phone calendar?</string>
   <string name="calendar_feed_screen_turned_off">Phone calendar turned off</string>
   <string name="calendar_feed_screen_turned_on">Phone calendar is on</string>
@@ -1435,7 +1435,7 @@
   <string name="calendar_feed_title">Phone calendar</string>
   <string name="calendar_feed_turn_off_action">Turn off feed</string>
   <string name="calendar_feed_turn_off_confirm">Turn off feed</string>
-  <string name="calendar_feed_turn_off_confirm_body">The link stops working. You can make a new one later.</string>
+  <string name="calendar_feed_turn_off_confirm_body">The link stops working. You can create a new one later.</string>
   <string name="calendar_feed_turn_off_confirm_title">Turn off the feed?</string>
   <string name="calendar_feed_turn_off_description">Ends the link, so your phone's calendar stops updating.</string>
   <string name="calendar_feed_turn_off_done">The feed is off.</string>
@@ -1450,7 +1450,7 @@
   <string name="calendar_form_birth_year_not_allowed">The year of birth must be from %1$s to the year the birthday starts.</string>
   <string name="calendar_form_cancel">Cancel</string>
   <string name="calendar_form_category">Category</string>
-  <string name="calendar_form_create">Make the event</string>
+  <string name="calendar_form_create">Add event</string>
   <string name="calendar_form_description">Description</string>
   <string name="calendar_form_edit_title">Edit the event</string>
   <string name="calendar_form_end_date">End date</string>
@@ -1460,7 +1460,7 @@
   <string name="calendar_form_groups_details">Details</string>
   <string name="calendar_form_groups_when">When</string>
   <string name="calendar_form_groups_who">Who</string>
-  <string name="calendar_form_make_event">Make an event</string>
+  <string name="calendar_form_make_event">Add event</string>
   <string name="calendar_form_mobile_ends">Ends</string>
   <string name="calendar_form_mobile_starts">Starts</string>
   <string name="calendar_form_needs_end">Choose when the event ends.</string>
@@ -1517,7 +1517,7 @@
   <string name="calendar_notifications_mentioned_settings_label">Someone mentioned you in a comment on an event</string>
   <string name="calendar_notifications_mentioned_title">%1$s mentioned you</string>
   <string name="calendar_outside_actions_for">Actions for %1$s</string>
-  <string name="calendar_outside_add">Add a calendar</string>
+  <string name="calendar_outside_add">Add calendar</string>
   <string name="calendar_outside_ask_owner">Ask %1$s, who added it, to replace the link.</string>
   <string name="calendar_outside_ask_parent">Ask a Parent or an admin to replace the link.</string>
   <plurals name="calendar_outside_count">
@@ -1568,7 +1568,7 @@
   <string name="calendar_outside_event_source">Outside calendar · read-only</string>
   <string name="calendar_outside_event_unnamed">Outside calendar</string>
   <string name="calendar_outside_find">Find a calendar</string>
-  <string name="calendar_outside_form_add">Add the calendar</string>
+  <string name="calendar_outside_form_add">Add calendar</string>
   <string name="calendar_outside_form_changes_for_family">It changes for the whole family.</string>
   <string name="calendar_outside_form_changes_for_you">Only you see it.</string>
   <string name="calendar_outside_form_colour">Colour</string>
@@ -2179,7 +2179,7 @@
   <string name="chat_screens_delete_text">Its messages go with it, for everyone. You can't undo this.</string>
   <string name="chat_screens_delete_title">Delete %1$s?</string>
   <string name="chat_screens_editing_message">Editing your message</string>
-  <string name="chat_screens_empty_text">Type a name below to make a room, or tap the plus to write to someone.</string>
+  <string name="chat_screens_empty_text">Type a name below to add a room, or tap the plus to write to someone.</string>
   <string name="chat_screens_empty_title">No chats yet</string>
   <string name="chat_screens_everyone">Everyone</string>
   <string name="chat_screens_everyone_in">%1$s · everyone in the family</string>
@@ -2203,9 +2203,9 @@
   <string name="chat_screens_leave_title">Leave %1$s?</string>
   <string name="chat_screens_load_failed_title">The chats didn't load</string>
   <string name="chat_screens_made_this_room">Made this room</string>
-  <string name="chat_screens_make_room">Make a room</string>
-  <string name="chat_screens_make_room_called">Make a room called “%1$s”</string>
-  <string name="chat_screens_make_the_room">Make the room</string>
+  <string name="chat_screens_make_room">Add room</string>
+  <string name="chat_screens_make_room_called">Add a room called “%1$s”</string>
+  <string name="chat_screens_make_the_room">Add room</string>
   <string name="chat_screens_member_you">%1$s (you)</string>
   <string name="chat_screens_members_added">Added to the chat</string>
   <string name="chat_screens_members_load_failed_title">The members didn't load</string>
@@ -2217,7 +2217,7 @@
   <string name="chat_screens_messages_section">Messages</string>
   <string name="chat_screens_needs_connection">Changes need a connection</string>
   <string name="chat_screens_new_chat">New chat</string>
-  <string name="chat_screens_new_chat_text">Pick someone, or make a room for several people</string>
+  <string name="chat_screens_new_chat_text">Pick someone, or add a room for several people</string>
   <string name="chat_screens_new_count">%1$s new</string>
   <string name="chat_screens_no_files">No files yet</string>
   <string name="chat_screens_no_files_text">Send the first photo or file, and it shows here.</string>
@@ -2384,7 +2384,7 @@
   <string name="common_comments_errors_unknown_mention">Someone you mentioned is no longer in the family. Take the mention out and send it again.</string>
   <string name="common_comments_input_label">Comment</string>
   <string name="common_comments_load_failed">The comments couldn't be loaded. Try again.</string>
-  <string name="common_comments_panel_add">Add the comment</string>
+  <string name="common_comments_panel_add">Add comment</string>
   <string name="common_comments_panel_copied">Text copied</string>
   <string name="common_comments_panel_copy">Copy the text</string>
   <string name="common_comments_panel_hint">Everyone who can open this reads what you write here.</string>
@@ -2460,8 +2460,8 @@
   <string name="common_just_say_it_done">Done</string>
   <string name="common_just_say_it_due">due %1$s</string>
   <string name="common_just_say_it_failures_changed">Your sentence wasn't sent: the AI provider has just changed.</string>
-  <string name="common_just_say_it_failures_needs_admin">The AI provider needs an admin's attention.</string>
-  <string name="common_just_say_it_failures_not_answering">The AI provider isn't answering. Try again in a moment.</string>
+  <string name="common_just_say_it_failures_needs_admin">“Just say it” needs an admin's attention.</string>
+  <string name="common_just_say_it_failures_not_answering">“Just say it” isn't working right now. Try again in a moment.</string>
   <string name="common_just_say_it_failures_not_usable">That didn't work. Try saying it another way.</string>
   <string name="common_just_say_it_failures_nothing_found">Nothing to add was found in that.</string>
   <string name="common_just_say_it_failures_off">“Just say it” is off now.</string>
@@ -2488,7 +2488,7 @@
     <item quantity="other">Leave them out</item>
   </plurals>
   <string name="common_just_say_it_lists_failed">The lists didn't load.</string>
-  <string name="common_just_say_it_make_list">Make a list</string>
+  <string name="common_just_say_it_make_list">Add list</string>
   <string name="common_just_say_it_no_lists">There's no shopping list to add it to.</string>
   <string name="common_just_say_it_nobody">Nobody</string>
   <string name="common_just_say_it_not_allowed_person">“%1$s” can't be chosen for this.</string>
@@ -3092,7 +3092,7 @@
   <string name="common_settings_integrations_apps_know_who_is_home_hint">Only for places a Parent ticks and members who allow it. Never a position.</string>
   <string name="common_settings_integrations_apps_know_who_is_home_hint_places">At, not at or unknown, for the places a Parent ticked: %1$s. Only for members who allow it. Never a position.</string>
   <string name="common_settings_integrations_apps_know_who_is_home_no_place">No place is ticked yet, so it learns nothing. A Parent ticks them under Location › Places.</string>
-  <string name="common_settings_integrations_apps_make">Make the token</string>
+  <string name="common_settings_integrations_apps_make">Create token</string>
   <string name="common_settings_integrations_apps_may_do">What else it may do</string>
   <string name="common_settings_integrations_apps_may_read">What it may read</string>
   <string name="common_settings_integrations_apps_may_read_hint">Shared items only. Never private ones or outside calendars, and it can't change anything.</string>
@@ -3101,7 +3101,7 @@
   <string name="common_settings_integrations_apps_name_placeholder">Home Assistant</string>
   <string name="common_settings_integrations_apps_name_required">Give it a name.</string>
   <string name="common_settings_integrations_apps_new_token">New token</string>
-  <string name="common_settings_integrations_apps_once_body">Whoever has it can read what you allowed. If it gets lost, make a new one.</string>
+  <string name="common_settings_integrations_apps_once_body">Whoever has it can read what you allowed. If it gets lost, create a new one.</string>
   <string name="common_settings_integrations_apps_once_title">You won't see the token again</string>
   <string name="common_settings_integrations_apps_ready_body">In Home Assistant, add the NotHomeAlone integration and give it these two. Another app takes them in its own settings.</string>
   <string name="common_settings_integrations_apps_ready_title">%1$s is ready to connect</string>
@@ -3691,7 +3691,7 @@
   <string name="documents_files_too_large_no_limit">This file is larger than the server takes. It wasn’t added.</string>
   <string name="documents_files_too_many">A document has up to %1$s files.</string>
   <string name="documents_files_waiting">Waiting</string>
-  <string name="documents_form_add">Add the document</string>
+  <string name="documents_form_add">Add document</string>
   <string name="documents_form_bad_date">Enter a whole date, or clear it.</string>
   <string name="documents_form_cancel">Cancel</string>
   <string name="documents_form_category">Category</string>
@@ -5084,7 +5084,7 @@
   <string name="location_reminders_no_place_left_sport">No sports places left</string>
   <string name="location_reminders_no_place_left_swimming">No swimming places left</string>
   <string name="location_reminders_no_place_left_work">No workplaces left</string>
-  <string name="location_reminders_no_places_add">Add a place</string>
+  <string name="location_reminders_no_places_add">Add place</string>
   <string name="location_reminders_no_places_body">A reminder comes at one of your family's places, such as home or a shop.</string>
   <string name="location_reminders_no_places_title">Add a place first</string>
   <string name="location_reminders_nobody_body">When someone in the family shares their location with you, you can be reminded when they arrive or leave. Your permission on Location is view, so there are none about yourself. A Parent or an admin can change it.</string>
@@ -5425,7 +5425,7 @@
   <string name="mobile_catalogue_design_description">Description</string>
   <string name="mobile_catalogue_design_eggs">Eggs</string>
   <string name="mobile_catalogue_design_empty_text">Type its name below. Everyone in the family sees it, unless you make it private.</string>
-  <string name="mobile_catalogue_design_empty_title">Make your first list</string>
+  <string name="mobile_catalogue_design_empty_title">Add your first list</string>
   <string name="mobile_catalogue_design_error_text">The server didn't answer. Check that it's running, then try again.</string>
   <string name="mobile_catalogue_design_error_title">Your chats didn't load</string>
   <string name="mobile_catalogue_design_event_name">Name of the event</string>
@@ -5947,7 +5947,7 @@
   <string name="notes_folders_delete_title">Delete the folder %1$s?</string>
   <string name="notes_folders_label">Folders</string>
   <string name="notes_folders_load_failed">Your folders couldn't be loaded. Try again.</string>
-  <string name="notes_folders_make">Make the folder</string>
+  <string name="notes_folders_make">Add folder</string>
   <string name="notes_folders_menu">Folder %1$s</string>
   <string name="notes_folders_name">Name</string>
   <string name="notes_folders_needs_name">Give the folder a name.</string>
@@ -6010,7 +6010,7 @@
     <item quantity="other">%1$d notes, out of your list</item>
   </plurals>
   <string name="notes_mobile_archive_title">Archived notes</string>
-  <string name="notes_mobile_checklist_add_typed">Add the item</string>
+  <string name="notes_mobile_checklist_add_typed">Add item</string>
   <string name="notes_mobile_checklist_delete_item">Delete the item</string>
   <string name="notes_mobile_checklist_deleted">%1$s deleted</string>
   <string name="notes_mobile_checklist_heading">Checklist · %1$s</string>
@@ -6029,7 +6029,7 @@
   <string name="notes_mobile_folder_deleted">%1$s deleted</string>
   <string name="notes_mobile_folder_find_or_add">Find or add in %1$s</string>
   <string name="notes_mobile_folder_form_hint">Only you see your folders. Others keep the same note where they put it.</string>
-  <string name="notes_mobile_folder_made">%1$s made</string>
+  <string name="notes_mobile_folder_made">%1$s added</string>
   <string name="notes_mobile_folder_new_checklist">New checklist here</string>
   <string name="notes_mobile_folder_new_note">New note here</string>
   <string name="notes_mobile_folder_private">Only you see this folder</string>
@@ -6046,7 +6046,7 @@
   <string name="notes_mobile_history_saved_by">%1$s · saved by %2$s</string>
   <string name="notes_mobile_history_version_not_loaded">This version didn't load</string>
   <string name="notes_mobile_history_you">You</string>
-  <string name="notes_mobile_link_add">Add the link</string>
+  <string name="notes_mobile_link_add">Add link</string>
   <string name="notes_mobile_link_address">Address</string>
   <string name="notes_mobile_link_address_example">example.com</string>
   <string name="notes_mobile_link_save">Save the link</string>
@@ -6516,7 +6516,7 @@
   <string name="rewards_rewards_cost_invalid">Enter a whole number from 1 to %1$s.</string>
   <string name="rewards_rewards_cost_label">Cost</string>
   <string name="rewards_rewards_cost_unit">points</string>
-  <string name="rewards_rewards_create">Add the reward</string>
+  <string name="rewards_rewards_create">Add reward</string>
   <string name="rewards_rewards_delete">Delete</string>
   <string name="rewards_rewards_delete_body">It's deleted for everyone. Purchases already made stay. This can't be undone.</string>
   <string name="rewards_rewards_delete_confirm">Delete the reward</string>
@@ -6712,7 +6712,7 @@
   <string name="shopping_list_history_screen_load_failed">The history didn't load</string>
   <string name="shopping_list_history_screen_make_favourite">Make it a favourite</string>
   <string name="shopping_list_history_screen_never_bought">Not bought yet</string>
-  <string name="shopping_list_history_screen_no_lists">Make a list first, then add it from here.</string>
+  <string name="shopping_list_history_screen_no_lists">Add a list first. Then you can add this from here.</string>
   <string name="shopping_list_history_screen_no_match">Nothing you buy has that name</string>
   <string name="shopping_list_history_screen_not_favourite">%1$s removed from favourites</string>
   <string name="shopping_list_history_screen_nothing_yet">Nothing yet</string>
@@ -6720,7 +6720,7 @@
   <string name="shopping_list_history_screen_removed">%1$s removed from the history</string>
   <string name="shopping_list_history_screen_which_list">Which list</string>
   <string name="shopping_list_history_title">History and favourites</string>
-  <string name="shopping_list_item_add">Add the item</string>
+  <string name="shopping_list_item_add">Add item</string>
   <string name="shopping_list_item_added_by">Added by %1$s</string>
   <string name="shopping_list_item_bought_by">Bought by %1$s</string>
   <string name="shopping_list_item_cancel">Cancel</string>
@@ -6816,8 +6816,8 @@
   <string name="shopping_list_lists_archived">Archived</string>
   <string name="shopping_list_lists_category_order">Category order</string>
   <string name="shopping_list_lists_empty">No lists yet</string>
-  <string name="shopping_list_lists_empty_description">Make the first one to start shopping together.</string>
-  <string name="shopping_list_lists_empty_view_only">Lists the family makes show here.</string>
+  <string name="shopping_list_lists_empty_description">Add the first one to start shopping together.</string>
+  <string name="shopping_list_lists_empty_view_only">Lists the family adds show here.</string>
   <string name="shopping_list_lists_history">History and favourites</string>
   <string name="shopping_list_lists_load_failed">The lists couldn't be loaded.</string>
   <string name="shopping_list_lists_loading">Loading the lists</string>
@@ -6832,7 +6832,7 @@
   <string name="shopping_list_lists_private">Private</string>
   <string name="shopping_list_lists_title">Shopping lists</string>
   <string name="shopping_list_name">Shopping list</string>
-  <string name="shopping_list_new_list_create">Make the list</string>
+  <string name="shopping_list_new_list_create">Add list</string>
   <string name="shopping_list_new_list_panel_everyone">Everyone</string>
   <string name="shopping_list_new_list_panel_name">Name of the list</string>
   <string name="shopping_list_new_list_panel_only_me">Only me</string>
@@ -6882,7 +6882,7 @@
   <string name="shopping_list_rename_list_save">Save the name</string>
   <string name="shopping_list_rename_list_title">Rename the list</string>
   <string name="shopping_list_screens_add_typed">Add “%1$s” as a list</string>
-  <string name="shopping_list_screens_all_archived_text">Type a name below to make a new one. The archived ones are in the options.</string>
+  <string name="shopping_list_screens_all_archived_text">Type a name below to add a new one. The archived ones are in the options.</string>
   <string name="shopping_list_screens_all_archived_title">Every list is archived</string>
   <string name="shopping_list_screens_archived">Archived</string>
   <plurals name="shopping_list_screens_archived_count">
@@ -6901,7 +6901,7 @@
     <item quantity="other">%1$d changes couldn't be saved</item>
   </plurals>
   <string name="shopping_list_screens_empty_text">Type its name below. Everyone in the family sees it, unless you make it private.</string>
-  <string name="shopping_list_screens_empty_title">Make your first list</string>
+  <string name="shopping_list_screens_empty_title">Add your first list</string>
   <string name="shopping_list_screens_everything_bought">Everything is bought</string>
   <string name="shopping_list_screens_find">Find a list</string>
   <string name="shopping_list_screens_find_archived">Find an archived list</string>
@@ -7002,7 +7002,7 @@
   <string name="tasks_form_assignee_not_allowed">The task can't be given to this member.</string>
   <string name="tasks_form_cancel">Cancel</string>
   <string name="tasks_form_category">Category</string>
-  <string name="tasks_form_create">Make the task</string>
+  <string name="tasks_form_create">Add task</string>
   <string name="tasks_form_description">Description</string>
   <string name="tasks_form_due_date">Due date</string>
   <string name="tasks_form_due_time">Due time</string>
@@ -7328,7 +7328,7 @@
   <string name="tasks_views_label">Which tasks</string>
   <string name="tasks_views_mine">My tasks</string>
   <string name="webhooks_cause_address_not_allowed">The address leads where this webhook may not go. Check whether it is in the home network, and the box for that under Edit.</string>
-  <string name="webhooks_cause_secret_unreadable">The server can't read the signing secret, so nothing was sent. Make a new one.</string>
+  <string name="webhooks_cause_secret_unreadable">The server can't read the signing secret, so nothing was sent. Create a new one.</string>
   <string name="webhooks_cause_status">The address answered %1$s.</string>
   <string name="webhooks_cause_timed_out">The address didn't answer in 10 seconds.</string>
   <string name="webhooks_cause_unreachable">The address couldn't be reached. Check that it is right and that the other side is running.</string>
@@ -7393,7 +7393,7 @@
   <string name="webhooks_form_events_required">Tick at least one.</string>
   <string name="webhooks_form_in_home_network">This address is in my home network</string>
   <string name="webhooks_form_in_home_network_hint">Needed for addresses such as 192.168.1.30. Only then may it start with http://.</string>
-  <string name="webhooks_form_make">Make the webhook</string>
+  <string name="webhooks_form_make">Add webhook</string>
   <string name="webhooks_form_name">Name</string>
   <string name="webhooks_form_name_placeholder">Family dashboard</string>
   <string name="webhooks_form_name_required">Give it a name.</string>
@@ -7451,7 +7451,7 @@
   <string name="webhooks_secret_copy_failed">Couldn't copy it. It's selected, so copy it yourself.</string>
   <string name="webhooks_secret_done">Done</string>
   <string name="webhooks_secret_label">Signing secret</string>
-  <string name="webhooks_secret_once_body">If it gets lost, make a new one.</string>
+  <string name="webhooks_secret_once_body">If it gets lost, create a new one.</string>
   <string name="webhooks_secret_once_title">You won't see it again</string>
   <string name="webhooks_secret_ready_body">The other side uses this secret to check that a call really comes from here.</string>
   <string name="webhooks_secret_ready_title">The webhook is ready</string>

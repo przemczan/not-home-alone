@@ -352,13 +352,13 @@ describe("the points field", () => {
     expect(points).toHaveValue(0);
     await user.clear(points);
     await user.type(points, "150");
-    await user.click(screen.getByRole("button", { name: "Make the task" }));
+    await user.click(screen.getByRole("button", { name: "Add task" }));
     expect(points).toHaveAccessibleDescription("Enter a whole number from 0 to 100.");
     expect(calls.some((call) => call.method === "POST")).toBe(false);
 
     await user.clear(points);
     await user.type(points, "15");
-    await user.click(screen.getByRole("button", { name: "Make the task" }));
+    await user.click(screen.getByRole("button", { name: "Add task" }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
     });
@@ -376,7 +376,7 @@ describe("the points field", () => {
     await user.type(await screen.findByRole("textbox", { name: "Title" }), "Diary");
     await user.click(screen.getByRole("switch", { name: "Private" }));
     expect(screen.queryByRole("spinbutton", { name: "Points" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Make the task" }));
+    await user.click(screen.getByRole("button", { name: "Add task" }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
     });
@@ -724,7 +724,7 @@ describe("tasks while Rewards is off", () => {
 
     await user.type(await screen.findByRole("textbox", { name: "Title" }), "Feed the cat");
     expect(screen.queryByRole("spinbutton", { name: "Points" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Make the task" }));
+    await user.click(screen.getByRole("button", { name: "Add task" }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
     });

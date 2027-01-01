@@ -257,7 +257,7 @@ describe("the event form", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Category" }), "Appointment");
     await user.type(screen.getByRole("textbox", { name: /^Place/ }), "Main St 4");
     await user.click(await screen.findByRole("checkbox", { name: "Ben" }));
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     // Opened by its address alone, it goes on to the calendar at the saved event's day.
     await waitFor(() => {
@@ -295,7 +295,7 @@ describe("the event form", () => {
     const endDate = screen.getByLabelText(/^End date/);
     await user.clear(endDate);
     await user.type(endDate, "2026-12-26");
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
@@ -338,7 +338,7 @@ describe("the event form", () => {
     expect(days.getByRole("button", { name: "Thu" })).toHaveAttribute("aria-pressed", "false");
     expect(days.getByRole("button", { name: "Fri" })).toHaveAttribute("aria-pressed", "true");
     expect(days.getByRole("button", { name: "Mon" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
@@ -366,7 +366,7 @@ describe("the event form", () => {
 });
 
 describe("the form dialog", () => {
-  it("is a form-width dialog from 768px, in groups, with Cancel before Make the event", async () => {
+  it("is a form-width dialog from 768px, in groups, with Cancel before Add event", async () => {
     showWide();
     stubApi(platform("edit"));
     renderApp("/calendar/new", surfaces);
@@ -390,7 +390,7 @@ describe("the form dialog", () => {
     expect(who.getByRole("switch", { name: "Private" })).toBeVisible();
     expect(await who.findByRole("checkbox", { name: "Ben" })).toBeVisible();
     const actions = form.getAllByRole("button").slice(-2);
-    expect(actions.map((button) => button.textContent)).toEqual(["Cancel", "Make the event"]);
+    expect(actions.map((button) => button.textContent)).toEqual(["Cancel", "Add event"]);
   });
 
   it("is a bottom sheet under 768px", async () => {
@@ -454,7 +454,7 @@ describe("the form dialog", () => {
     expect(endTime).toHaveAccessibleDescription(reason);
     const endDate = screen.getByLabelText("End date");
     expect(endDate).toHaveAccessibleDescription(reason);
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
     expect(endDate).toHaveFocus();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
@@ -464,7 +464,7 @@ describe("the form dialog", () => {
     const { user } = renderApp("/calendar/new", surfaces);
 
     const title = await screen.findByRole("textbox", { name: "Title" });
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
     expect(title).toHaveAccessibleDescription("Give the event a title.");
     expect(title).toHaveFocus();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
@@ -478,7 +478,7 @@ describe("the form dialog", () => {
     const { user, router } = renderApp("/calendar/new", surfaces);
 
     await user.type(await screen.findByRole("textbox", { name: "Title" }), "Dentist");
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The event couldn't be saved. Try again.");
@@ -811,7 +811,7 @@ describe("an event's place as a family place", () => {
       expect(within(picker).getByRole("option", { name: "School" })).toBeInTheDocument();
     });
     await user.selectOptions(picker, "School");
-    await user.click(screen.getByRole("button", { name: "Make the event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);

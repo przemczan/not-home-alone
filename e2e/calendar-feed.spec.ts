@@ -40,7 +40,7 @@ async function readAddress(page: Page): Promise<string> {
 
 /** Makes the member's feed link on the settings page and reads its address off the dialog. */
 async function makeLink(page: Page): Promise<string> {
-  await page.getByRole("button", { name: "Make link", exact: true }).click();
+  await page.getByRole("button", { name: "Create link", exact: true }).click();
   return readAddress(page);
 }
 
@@ -99,7 +99,7 @@ test("a member makes a phone calendar link that serves their events, replaces it
 
     // Reloaded, the card says a link is active, and never shows it again.
     await child.reload();
-    await expect(child.getByRole("button", { name: "Make a new link", exact: true })).toBeVisible();
+    await expect(child.getByRole("button", { name: "Create new link", exact: true })).toBeVisible();
     await expect(child.getByRole("heading", { name: /^Feed link/ })).toBeVisible();
     await expect(madeLinkDialog(child)).toHaveCount(0);
     await expect(child.getByText(firstUrl)).toHaveCount(0);
@@ -114,9 +114,9 @@ test("a member makes a phone calendar link that serves their events, replaces it
   });
 
   await test.step("a made-over link replaces the old one once confirmed", async () => {
-    await child.getByRole("button", { name: "Make a new link", exact: true }).click();
-    const dialog = child.getByRole("dialog", { name: "Make a new link?" });
-    await dialog.getByRole("button", { name: "Make new link" }).click();
+    await child.getByRole("button", { name: "Create new link", exact: true }).click();
+    const dialog = child.getByRole("dialog", { name: "Create a new link?" });
+    await dialog.getByRole("button", { name: "Create new link" }).click();
     secondUrl = await readAddress(child);
     expect(secondUrl).not.toBe(firstUrl);
     await madeLinkDialog(child).getByRole("button", { name: "Done" }).click();
@@ -157,7 +157,7 @@ test("a member makes a phone calendar link that serves their events, replaces it
     const dialog = other.getByRole("dialog", { name: "Turn off the feed?" });
     await dialog.getByRole("button", { name: "Turn off feed" }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(other.getByRole("button", { name: "Make link", exact: true })).toBeVisible();
+    await expect(other.getByRole("button", { name: "Create link", exact: true })).toBeVisible();
     expect((await feedAnswer(url)).status).toBe(404);
   });
 });

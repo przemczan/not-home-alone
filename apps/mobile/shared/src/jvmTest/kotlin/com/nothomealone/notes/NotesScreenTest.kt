@@ -295,10 +295,10 @@ class NotesScreenTest {
             tapButton("New folder")
 
             onNode(hasTestTag("folder-form-name")).performTextInput("Garden")
-            tapButton("Make the folder")
+            tapButton("Add folder")
 
             waitUntil(timeoutMillis = 5_000) { repository.calls.singleOrNull()?.contains("Garden") == true }
-            waitFor(hasText("Garden made"))
+            waitFor(hasText("Garden added"))
         }
 
     @Test

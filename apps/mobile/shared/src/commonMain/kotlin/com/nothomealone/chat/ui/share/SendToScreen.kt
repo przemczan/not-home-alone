@@ -129,6 +129,7 @@ internal fun SendToContent(
                             text = stringResource(Res.string.chat_screens_go_to_today),
                             icon = Res.drawable.ic_house,
                             onClick = actions.onGoToToday,
+                            main = false,
                         )
                     }
 

@@ -213,7 +213,7 @@ describe("making an event of a closed date poll", () => {
     const { router, user } = openGeneral(() => [asked("Film night?", closedDates([ANNA], [BEN]))], {
       calendar: "edit",
     });
-    await user.click(await screen.findByRole("button", { name: "Make an event" }));
+    await user.click(await screen.findByRole("button", { name: "Add event" }));
     await user.click(await screen.findByRole("menuitem", { name: /Feb 20/u }));
 
     const title = await screen.findByRole("textbox", { name: /^Title/u });
@@ -226,6 +226,6 @@ describe("making an event of a closed date poll", () => {
   it("isn't offered to a member who may only view the calendar", async () => {
     openGeneral(() => [asked("Film night?", closedDates([ANNA], []))], { calendar: "view" });
     expect(await screen.findByText("Poll closed")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Make an event" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add event" })).not.toBeInTheDocument();
   });
 });

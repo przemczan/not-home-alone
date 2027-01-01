@@ -14,8 +14,8 @@
     "history": "History and favourites",
     "newList": "New list",
     "loading": "Loading the lists",
-    "emptyDescription": "Make the first one to start shopping together.",
-    "emptyViewOnly": "Lists the family makes show here.",
+    "emptyDescription": "Add the first one to start shopping together.",
+    "emptyViewOnly": "Lists the family adds show here.",
     "noCurrent": "Every list is archived.",
     "noArchived": "No archived lists"
   },
@@ -23,7 +23,7 @@
     "title": "New list",
     "private": "Private list",
     "privateHint": "Only you will see it. You can share it with the family later.",
-    "create": "Make the list"
+    "create": "Add list"
   },
   "list": {
     "backToLists": "All lists",
@@ -94,7 +94,7 @@
     "deleteCancel": "Keep it",
     "needsName": "Give the item a name.",
     "newTitle": "New item",
-    "add": "Add the item"
+    "add": "Add item"
   },
   "units": {
     "pieces": "pieces",
@@ -292,10 +292,10 @@
     "everythingBought": "Everything is bought",
     "nothingOnIt": "Nothing on it yet",
     "privateStatus": "Private · {{status}}",
-    "emptyTitle": "Make your first list",
+    "emptyTitle": "Add your first list",
     "emptyText": "Type its name below. Everyone in the family sees it, unless you make it private.",
     "allArchivedTitle": "Every list is archived",
-    "allArchivedText": "Type a name below to make a new one. The archived ones are in the options.",
+    "allArchivedText": "Type a name below to add a new one. The archived ones are in the options.",
     "current": "Current",
     "archived": "Archived",
     "archivedCount_one": "{{count}} archived list",
@@ -375,7 +375,7 @@
     "notFavourite": "{{name}} removed from favourites",
     "removeFromHistory": "Remove from the history",
     "removed": "{{name}} removed from the history",
-    "noLists": "Make a list first, then add it from here."
+    "noLists": "Add a list first. Then you can add this from here."
   },
   "orderScreen": {
     "status": "On every list, for the whole family",

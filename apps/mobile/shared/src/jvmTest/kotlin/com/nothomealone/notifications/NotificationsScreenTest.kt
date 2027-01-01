@@ -109,7 +109,7 @@ class NotificationsScreenTest {
         runComposeUiTest {
             showTheList()
 
-            waitFor(hasText("2 November 2025", substring = true))
+            waitFor(hasText("2 Nov 2025", substring = true))
             assertEquals(listOf(null, null, "c1"), server.listCursors)
         }
 
@@ -124,7 +124,7 @@ class NotificationsScreenTest {
             server.failingCursors.clear()
             onNode(failed).performClick()
 
-            waitFor(hasText("2 November 2025"))
+            waitFor(hasText("2 Nov 2025"))
         }
 
     @Test
