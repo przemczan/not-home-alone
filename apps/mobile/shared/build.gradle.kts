@@ -5,6 +5,7 @@ import java.util.Base64
 import java.util.HexFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -365,6 +366,9 @@ val jvmTest = tasks.named<Test>("jvmTest") {
     forkEvery = 100
     // The most that pays off within that memory (docs/architecture/research/checks-duration.md, option A).
     maxParallelForks = 3
+    // Never beside the compiler, which fills Gradle's own heap: with the JVM sources already compiled, the tests would
+    // start while the iOS and Android ones still compile, and together they outgrow that memory.
+    mustRunAfter(tasks.withType<KotlinCompilationTask<*>>())
     usePinnedFonts()
     val repository = file("../../..")
     inputs

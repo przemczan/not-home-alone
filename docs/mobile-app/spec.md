@@ -221,6 +221,7 @@ As the web on a phone ([0013](decisions/0013-navigation.md),
       is over the same field, for a family with an AI provider: first for a
       line that reads as a sentence, more than three words or one with a comma,
       where the arrow says it; last for a shorter one, where the arrow adds it.
+      The row of what the arrow will do is marked.
       It says who the text is sent to. Reading it, what it suggests, and each
       suggestion's own panel trade places in the dock. Nothing is added before
       "Add 3". A suggestion that needs a choice, such as who "Kasia" is, turns

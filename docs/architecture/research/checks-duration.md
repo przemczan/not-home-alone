@@ -169,6 +169,7 @@ One run each, on a computer shared with other work:
 - From empty volumes it took 1,241 s before option A.
 - The new task waits for `jvmTest`, so its JVM never adds to that task's three.
 - Gradle was killed for lack of memory when `pnpm lint` ran beside a compiling mobile check. Its test JVMs outlived it and made the next run fail as well. Run nothing else beside the mobile check.
+- Gradle was killed again on 2027-01-01, at a limit of 10 GiB, with nothing beside it. The JVM sources were already compiled, so `jvmTest` started while the iOS and Android ones still compiled. Since then `jvmTest` waits for every compile in `shared`: the same check from the same state passed in 325 s, with a peak of 5.6 GiB (one run).
 - **Not measured yet:** a Shared cache fill, and a new Task that starts from one.
 
 ### The two tests that failed at random

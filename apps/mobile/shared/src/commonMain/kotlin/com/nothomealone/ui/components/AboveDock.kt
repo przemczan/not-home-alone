@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +31,10 @@ import com.nothomealone.ui.theme.NhaTheme
 import com.nothomealone.ui.theme.nhaFocusRing
 import org.jetbrains.compose.resources.DrawableResource
 
-/** The one step a screen offers next, floating just above its [Dock], such as "Jump to a category" or "128 new". */
+/**
+ * The one step a screen offers next, floating just above its [Dock] at the end, where it covers no title's start,
+ * such as "Jump to a category" or "128 new".
+ */
 class DockNextStep(
     val text: String,
     val icon: DrawableResource,
@@ -86,7 +90,11 @@ private fun NextStepPill(
     val colors = NhaTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    Box(modifier = modifier.padding(bottom = NhaSpacing.space2Point5)) {
+    Box(
+        // In line with the dock's right place.
+        modifier = modifier.fillMaxWidth().padding(end = NhaSpacing.space2, bottom = NhaSpacing.space2Point5),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
         UnstyledButton(
             onClick = nextStep.onClick,
             role = Role.Button,

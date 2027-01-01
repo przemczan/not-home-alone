@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import com.composeunstyled.Text
 import com.nothomealone.resources.Res
+import com.nothomealone.resources.ic_arrow_up
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.resources.ic_external_link
@@ -216,7 +217,8 @@ private fun PickedCheck(
 /**
  * An option in the dock's panel: an [icon], its [text] and, for one that opens a choice, the [value] chosen
  * now, or what shows it in [trailing], such as the people picked. A [destructive] one, such as Delete, is red
- * and comes last. One not [enabled] says why in [supporting].
+ * and comes last. One not [enabled] says why in [supporting]. The one the dock's arrow does ([arrowDoes]) is filled, with
+ * that arrow at its end; the arrow's own label says it to screen readers.
  */
 @Composable
 fun OptionRow(
@@ -228,6 +230,7 @@ fun OptionRow(
     value: String? = null,
     destructive: Boolean = false,
     enabled: Boolean = true,
+    arrowDoes: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val color = if (destructive) NhaTheme.colors.destructiveText else NhaTheme.colors.foreground
@@ -238,11 +241,13 @@ fun OptionRow(
         onOptions = null,
         modifier = modifier,
         enabled = enabled,
+        filled = arrowDoes,
     ) {
         LeadSlot { Icon(icon = icon, contentDescription = null, tint = color) }
         RowWords(title = text, supporting = supporting, value = value, color = color, wrap = true)
         RowValue(value)
         trailing?.invoke()
+        if (arrowDoes) Icon(Res.drawable.ic_arrow_up, contentDescription = null, size = NhaSpacing.space5, tint = color)
     }
 }
 
@@ -419,7 +424,7 @@ internal fun LeadSlot(content: @Composable () -> Unit) {
 @Composable
 internal fun Modifier.underRowWords(): Modifier = padding(start = DesignLook.sidePadding + NhaSpacing.controlMd + NhaSpacing.space3Point5)
 
-/** A row's frame, shared by the list's rows and the panel's options: its height, its padding, tap and hold. */
+/** A row's frame, shared by the list's rows and the panel's options: its height, its padding, tap and hold. A [filled] one stands out. */
 @Composable
 internal fun RowBox(
     minHeight: Dp,
@@ -428,12 +433,18 @@ internal fun RowBox(
     onOptions: (() -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    filled: Boolean = false,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val fill = DesignLook.fill
+    val background =
+        when {
+            pressed && filled -> NhaTheme.colors.accentPressed
+            pressed || filled -> DesignLook.fill
+            else -> Color.Transparent
+        }
     val options = stringResource(Res.string.mobile_components_menu_more)
     val tap =
         if (onClick == null && onOptions == null) {
@@ -455,7 +466,7 @@ internal fun RowBox(
                 .fillMaxWidth()
                 .then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha))
                 .then(tap)
-                .background(if (pressed) fill else Color.Transparent, shape)
+                .background(background, shape)
                 .heightIn(min = minHeight)
                 .padding(horizontal = DesignLook.sidePadding, vertical = RowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),

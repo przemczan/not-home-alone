@@ -41,10 +41,13 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.composeunstyled.Text
 import com.nothomealone.calendar.view.DayBlock
 import com.nothomealone.calendar.view.ViewEvent
@@ -90,6 +93,9 @@ import org.jetbrains.compose.resources.stringResource
 /** Room above midnight, so its label isn't cut. */
 private val GRID_TOP = NhaSpacing.space3
 
+/** Room for an hour's item to hold two lines: on the Day its title and people, on the Week its title over a face. */
+private val HOUR_HEIGHT = NhaSpacing.space16 - NhaSpacing.space1
+
 private const val HOURS_IN_DAY = 24
 private const val MINUTES_IN_HOUR = 60
 private val MIN_BLOCK_HEIGHT = 20.dp
@@ -98,11 +104,11 @@ private val BAR = 3.dp
 /** How many all-day items the Day names before the rest go behind "3 more". */
 private const val ALL_DAY_NAMED = 2
 
-/** Blocks side by side in a day's column: titles fit in thirds of the screen, faces in halves of a week's day. */
+/** Blocks side by side in a day's column: titles fit in thirds of the screen, initials in halves of a week's day. */
 private const val DAY_COLUMNS = 3
 private const val WEEK_COLUMNS = 2
 
-/** The measures of the Day's hours, which name what is on them, and of the Week's, which only show whose they are. */
+/** The measures of the Day's hours, which say all about what is on them, and of the Week's, with a short title and faces. */
 private class HoursLook(
     val hourHeight: Dp,
     val gutter: Dp,
@@ -122,9 +128,9 @@ class TimeGridActions(
 
 /**
  * The Day's and the Week's hours for [days] under their all-day items: scrolled at first to [firstHour], each timed
- * item a block side by side with those it overlaps, and on [today] a line at [now]. One day names its items; a
- * week's columns are too narrow for words, so its blocks carry the faces of who takes part. Where more overlap than
- * fit, the last block says how many more there are.
+ * item a block side by side with those it overlaps, and on [today] a line at [now]. One day names its items
+ * and their people; a week's columns are narrow, so its blocks carry a short title over the faces of who takes part. Where
+ * more overlap than fit, the last block says how many more there are.
  */
 @Composable
 fun TimeGrid(
@@ -139,11 +145,11 @@ fun TimeGrid(
     modifier: Modifier = Modifier,
 ) {
     val detailed = days.size == 1
-    // The Day's hours grow with the text, so an hour always holds an item's two lines.
-    val dayHour = (NhaSpacing.space16 - NhaSpacing.space1) * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    // The Day's hours grow with the text, so an hour always holds an item's two lines. The Week's text keeps its size.
+    val dayHour = HOUR_HEIGHT * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val look =
         HoursLook(
-            hourHeight = if (detailed) dayHour else NhaSpacing.space12 - NhaSpacing.space0Point5,
+            hourHeight = if (detailed) dayHour else HOUR_HEIGHT,
             gutter = rememberHourGutter(detailed),
             detailed = detailed,
         )
@@ -368,7 +374,8 @@ private fun Hours(
                         if (look.detailed) {
                             EventBlock(event, height, members, onClick = { actions.onEvent(event) }, modifier = place)
                         } else {
-                            FacesBlock(block, height, members, onClick = { actions.onEvent(event) }, modifier = place)
+                            val size = DpSize(blockWidth - 2.dp, height)
+                            WeekBlock(block, size, members, onClick = { actions.onEvent(event) }, modifier = place)
                         }
                     }
                 }
@@ -456,7 +463,7 @@ private fun EventBlock(
     val colour = eventColour(if (outside != null) outside.colour else event.colour)
     val times = viewEventTimes(event)
     val style = NhaTheme.typography.bodySm
-    val short = height < with(LocalDensity.current) { style.line.toDp() } + NhaSpacing.space1
+    val short = height < style.lineHeight() + NhaSpacing.space1
     Column(
         verticalArrangement = if (short) Arrangement.Center else Arrangement.Top,
         modifier =
@@ -507,7 +514,7 @@ private fun BlockWords(
     if (supporting.isNotEmpty()) {
         val style = NhaTheme.typography.bodySm
         Row(
-            modifier = Modifier.onlyWithRoomFor(style.line),
+            modifier = Modifier.onlyWithRoomFor(style.lineHeight()),
             horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space1),
         ) {
             if (supportingLead != null) FirstLineMark(style, supportingLead)
@@ -516,25 +523,26 @@ private fun BlockWords(
     }
 }
 
-/** Leaves the line out where not even one [line] of it fits, rather than cutting it in half. */
-private fun Modifier.onlyWithRoomFor(line: TextUnit): Modifier =
+/** Leaves the line or face out where not even its first [height] fits, rather than cutting it in half. */
+private fun Modifier.onlyWithRoomFor(height: Dp): Modifier =
     layout { measurable, constraints ->
-        if (constraints.maxHeight < line.roundToPx()) {
+        if (constraints.maxHeight < height.roundToPx()) {
             layout(0, 0) {}
         } else {
-            val text = measurable.measure(constraints)
-            layout(text.width, text.height) { text.place(0, 0) }
+            val content = measurable.measure(constraints)
+            layout(content.width, content.height) { content.place(0, 0) }
         }
     }
 
 /**
- * An item on the Week's hours: the faces of who takes part, as many as its height holds. Half a day wide or short,
- * it shows their initials instead. An outside event is outlined, with the outside icon alone.
+ * An item on the Week's hours: its title, then the faces of who takes part, as many as fit under it. One too short for
+ * both has its title alone. Half a day wide it has no room for words, so it shows their initials instead. An outside
+ * event is outlined, with the outside icon in place of the faces.
  */
 @Composable
-private fun FacesBlock(
+private fun WeekBlock(
     block: DayBlock.Item,
-    height: Dp,
+    size: DpSize,
     members: Map<String, Member>,
     onClick: () -> Unit,
     modifier: Modifier,
@@ -544,9 +552,7 @@ private fun FacesBlock(
     val colour = eventColour(if (outside != null) outside.colour else event.colour)
     val label = "${viewEventLabel(event)}, ${viewEventTimes(event)}"
     val people = event.participantIds.mapNotNull(members::get)
-    val small = block.columns > 1 || height < AvatarSize.Xs.diameter + NhaSpacing.space2
-    val each = if (small) NhaSpacing.space5 else AvatarSize.Xs.diameter + NhaSpacing.space0Point5
-    val room = ((height - NhaSpacing.space1) / each).toInt().coerceAtLeast(1)
+    val titled = size.width >= WEEK_TITLE_MIN_WIDTH
     Column(
         modifier =
             modifier
@@ -565,27 +571,95 @@ private fun FacesBlock(
                         true
                     }
                 }.testTag("calendar-event-${event.key}")
-                .padding(top = if (height > each + NhaSpacing.space1) NhaSpacing.space1 else NhaSpacing.space0),
+                .padding(top = WEEK_BLOCK_TOP),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (small) NhaSpacing.space0 else NhaSpacing.space0Point5),
+        verticalArrangement = Arrangement.spacedBy(if (titled) WEEK_FACE_GAP else NhaSpacing.space0),
     ) {
-        if (people.isEmpty()) {
-            Icon(
-                if (outside != null) Res.drawable.ic_rss else Res.drawable.ic_calendar,
-                contentDescription = null,
-                size = NhaSpacing.space4,
-                tint = colour.foreground,
+        if (titled) {
+            val faceHeight =
+                when {
+                    outside != null -> OUTSIDE_ICON
+                    people.isEmpty() -> 0.dp
+                    else -> AvatarSize.Xs.diameter
+                }
+            WeekTitle(
+                title = viewEventTitle(event),
+                colour = if (outside != null) NhaTheme.colors.foreground else colour.foreground,
+                room = size.height - WEEK_BLOCK_TOP,
+                faceRoom = faceHeight + WEEK_FACE_GAP,
             )
         }
-        people.take(room).forEach { member ->
-            if (small) {
-                Text(text = member.displayName.take(1), style = narrowBlockStyle(), color = colour.foreground, maxLines = 1)
+        when {
+            outside != null -> BlockIcon(Res.drawable.ic_rss, colour.foreground)
+            people.isEmpty() && !titled -> BlockIcon(Res.drawable.ic_calendar, colour.foreground)
+        }
+        people.forEach { member ->
+            if (titled) {
+                Box(modifier = Modifier.onlyWithRoomFor(AvatarSize.Xs.diameter)) {
+                    Avatar(member.displayName, memberColor(member.colour), size = AvatarSize.Xs, photoUrl = member.avatarUrl)
+                }
             } else {
-                Avatar(member.displayName, memberColor(member.colour), size = AvatarSize.Xs, photoUrl = member.avatarUrl)
+                val style = narrowBlockStyle()
+                Text(
+                    text = member.displayName.take(1),
+                    style = style,
+                    color = colour.foreground,
+                    maxLines = 1,
+                    modifier = Modifier.onlyWithRoomFor(style.lineHeight()),
+                )
             }
         }
     }
 }
+
+/** A Week's block's [title], on as many lines as leave [faceRoom] of its [room], or on all of it where not even one does. */
+@Composable
+private fun WeekTitle(
+    title: String,
+    colour: Color,
+    room: Dp,
+    faceRoom: Dp,
+) {
+    val style = weekTitleStyle()
+    val line = style.lineHeight()
+    val beforeFaces = room - faceRoom
+    Text(
+        text = title,
+        style = style,
+        color = colour,
+        textAlign = TextAlign.Center,
+        maxLines = ((if (beforeFaces >= line) beforeFaces else room) / line).toInt().coerceIn(1, WEEK_TITLE_LINES),
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = NhaSpacing.spacePx),
+    )
+}
+
+@Composable
+private fun BlockIcon(
+    icon: DrawableResource,
+    tint: Color,
+) = Icon(icon, contentDescription = null, size = OUTSIDE_ICON, tint = tint, modifier = Modifier.onlyWithRoomFor(OUTSIDE_ICON))
+
+/** The narrowest block of the Week with a title, which holds about six letters. Half a day on a phone is narrower. */
+private val WEEK_TITLE_MIN_WIDTH = NhaSpacing.space8 + NhaSpacing.space1
+
+/** The most lines a title takes on the Week's hours. */
+private const val WEEK_TITLE_LINES = 3
+
+private val WEEK_BLOCK_TOP = NhaSpacing.space1
+private val WEEK_FACE_GAP = NhaSpacing.space0Point5
+private val OUTSIDE_ICON = NhaSpacing.space4
+
+/** A title on the Week's hours: about 11 sp at any text size, as a day there is never wider. */
+@Composable
+private fun weekTitleStyle(): TextStyle =
+    narrowBlockStyle().let { it.copy(fontSize = it.fontSize * WEEK_TITLE_SCALE, lineHeight = WEEK_TITLE_LINE, hyphens = Hyphens.Auto) }
+
+private const val WEEK_TITLE_SCALE = 0.8f
+private val WEEK_TITLE_LINE = 1.2.em
+
+@Composable
+private fun TextStyle.lineHeight(): Dp = with(LocalDensity.current) { line.toDp() }
 
 /** A letter or a count in a block of the Week too narrow for a larger text size, which keeps its size as an avatar's initials do. */
 @Composable

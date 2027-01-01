@@ -57,6 +57,11 @@ draws them on a working phone,
   away. Back hides the keyboard. The cross is there only to stop an edit or a
   reply.
 - **A field with text in it shows what it found** each time it is tapped.
+- **Where the arrow could do one of several things**, as on Today, the row of the
+  one it will do is in `fill` with the arrow at its end.
+- **The hint in the field** is always one line. At large text it gets smaller to
+  fit, never below its normal size, so the dock stays as high. One still too
+  long ends in an ellipsis.
 - **While picking rows to delete**, "Select all" is the grey wide button above
   the red one, and "Clear the selection" once all are picked. The status line
   says how many are picked, and the cross or Back ends picking.
@@ -79,7 +84,8 @@ draws them on a working phone,
 - **While the bar is edited**, it stays under the panel's own row, as the
   places to drag to. Nowhere else does an open panel have both.
 - **One next step** may float just above the dock, such as "Jump to a
-  category" or "128 new". A snackbar takes the same place, so only one shows at a time.
+  category" or "128 new". It stands at the end, over the plus, so it covers no
+  title's start. A snackbar takes the same place, so only one shows at a time.
 - The end of every list must scroll clear of the dock and the next step.
 
 ## 3. The same action is always in the same place
@@ -190,11 +196,14 @@ Draw and test every list with little data and with a lot, before review.
 | A list has over 20 rows     | Section titles with counts, what matters now first, load more while scrolling |
 | A section is long           | Fold it after five rows with "9 more in Bought", but see below               |
 | A list needs narrowing      | Chips in the options. The active one shows under the header                  |
-| A name is long              | One line, cut with an ellipsis. The full name shows when it is open          |
+| A name is long              | One line with an ellipsis, but see below. The full name shows when it is open |
 | More than three people      | Two or three avatars, then "+4"                                              |
 | A count passes 99           | "99+"                                                                        |
 | Markers share a place       | One marker with their avatars                                                |
 
+- **Two names take more than one line:** the next event's title on Today takes
+  two, as it is what the card is for. A title in the week's hours takes up to
+  three, as a day there is too narrow for most words.
 - **Two kinds of rows never fold**, however long their section, as one out of
   sight is easily missed: the items still to buy on a shopping list, and the
   documents that expire soon.
@@ -276,7 +285,7 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
     the week, and a hollow square for a dot in the month. Never a tint or a fill.
   - The calendar's mark is an outlined square with the rss icon. It stands where
     a member's face would: at a row's start, on the next event's card and at a
-    panel's title. In a week's block the icon stands alone.
+    panel's title. In a week's block the icon alone stands under the title.
   - The calendar's name comes first in the second line, where a member's name
     would be.
 - **A colour someone picked** for a note or a folder shows only in its tile at
@@ -322,6 +331,8 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   faces at a header's end go, so the title has the room, and the title and
   the status line may take two lines. An avatar's initials
   keep their size, and an emoji to react with grows only to fit its button.
+  The titles in the week's hours keep theirs too, about 11 sp, as a day there is
+  never wider. A tap shows the event in full.
   While the bar is edited no tab is active, so a line under the title names
   its modules.
 - Every icon button has a spoken label. Colour is never the only sign.

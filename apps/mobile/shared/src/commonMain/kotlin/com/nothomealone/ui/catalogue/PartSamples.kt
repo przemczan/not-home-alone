@@ -586,7 +586,12 @@ internal fun ListOptions(onDelete: () -> Unit) {
         value = stringResource(Res.string.mobile_catalogue_design_order_value),
         onClick = {},
     )
-    OptionRow(text = stringResource(Res.string.mobile_catalogue_design_send_to_chat), icon = Res.drawable.ic_send, onClick = {})
+    OptionRow(
+        text = stringResource(Res.string.mobile_catalogue_design_send_to_chat),
+        icon = Res.drawable.ic_send,
+        arrowDoes = true,
+        onClick = {},
+    )
     OptionSwitchRow(
         text = stringResource(Res.string.mobile_catalogue_design_unread_only),
         icon = Res.drawable.ic_inbox,

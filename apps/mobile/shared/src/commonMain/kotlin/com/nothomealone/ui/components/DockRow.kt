@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -52,8 +54,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.composeunstyled.Text
 import com.composeunstyled.TextInput
 import com.composeunstyled.UnstyledButton
@@ -436,6 +440,39 @@ internal fun Modifier.dockField(focused: Boolean): Modifier {
 /** From the edge of a field in the dock's middle to its text. */
 internal val DockFieldPadding = PaddingValues(horizontal = NhaSpacing.space4Point5, vertical = NhaSpacing.space2)
 
+/**
+ * The hint in an empty field of the dock, always on one line, so large text doesn't make the dock higher: one that
+ * doesn't fit gets smaller, down to its size at the default font scale, then ends in an ellipsis.
+ */
+@Composable
+internal fun DockHint(text: String) {
+    val style = NhaTheme.typography.body
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val fitting =
+            remember(text, style, density, constraints.maxWidth, measurer) {
+                val width = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+                with(density) {
+                    // In pixels, as Android scales large sp less than small ones.
+                    val full = style.fontSize.toPx()
+                    val atDefaultScale = style.fontSize.value.dp
+                    val smallest = minOf(atDefaultScale.toPx(), full)
+                    val fits = full * constraints.maxWidth / width.coerceAtLeast(1)
+                    fits.coerceIn(smallest, full).toSp()
+                }
+            }
+        Text(
+            text = text,
+            style = style.copy(fontSize = fitting),
+            // A quieter hint falls short of 4.5:1 on the dock's fill in dark.
+            color = NhaTheme.colors.mutedForeground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 internal fun DockRowLayout(
     modifier: Modifier,
@@ -610,14 +647,7 @@ private fun RowScope.DockField(
         ) {
             // Not the input's own placeholder, which a field of a single line keeps on one line.
             if (state.text.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    style = typography.body,
-                    // A quieter hint falls short of 4.5:1 on the dock's fill in dark.
-                    color = colors.mutedForeground,
-                    maxLines = if (largeText) 2 else 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                DockHint(placeholder)
             }
             TextInput(modifier = Modifier.fillMaxWidth())
         }
