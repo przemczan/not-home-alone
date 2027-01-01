@@ -12,7 +12,8 @@ derived_data=$1
 output=$2
 photos="$here/../../server/test-fixtures/media"
 control=http://127.0.0.1:8473
-seconds_to_start=90
+# Longer than ios-family-server.ts gives the server alone, as it then fills in the family.
+seconds_to_start=300
 
 mkdir -p "$output"
 # An earlier run's results: xcodebuild refuses to write over them.

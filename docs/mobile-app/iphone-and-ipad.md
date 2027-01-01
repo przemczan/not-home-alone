@@ -44,9 +44,11 @@ The first three, the map and the location last passed together in
 the iPhone.
 
 The app lock ([0043](decisions/0043-app-lock.md)) has a UI test too,
-`UnlockingTheAppTests`, which hasn't run yet. It switches the lock on, tries a
-face that doesn't match and one that does, comes back to an open sheet of iOS's
-own, and keeps a screenshot of the app switcher.
+`UnlockingTheAppTests`. It switches the lock on, tries a face that doesn't match
+and one that does, comes back to an open sheet of iOS's own, and keeps a
+screenshot of the app switcher. It passed in
+[a run](https://github.com/przemczan/not-home-alone/actions/runs/53128384879) on 2027-01-01, in which only the admin's
+test failed.
 
 ## What the app doesn't do on iOS
 
