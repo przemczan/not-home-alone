@@ -159,9 +159,11 @@ the [new design](../mobile-app/design/new-design.html).
   options.
 - **One list:** the items to buy under their categories in the family's order,
   then Bought, folded at first; the phone remembers it open. A ticked item goes
-  to Bought at once, and back to its category when unticked. A category folds
-  after five rows. The dock's field finds an item or adds the one typed, and the
-  plus opens the full form. An item found on the list shows before "Add …".
+  to Bought at once, and back to its category when unticked. A category never
+  folds, so every item to buy is in sight; a long Bought, once open, shows five
+  rows and how many more. The dock's field finds an item or adds the one typed,
+  and the plus opens the full form. An item found on the list shows before
+  "Add …".
 - **Next step:** with more than 20 items to buy in several categories, "Jump to
   a category" floats above the dock.
 - **An item** opens from the dock, ready to change, with Save on the wide button.

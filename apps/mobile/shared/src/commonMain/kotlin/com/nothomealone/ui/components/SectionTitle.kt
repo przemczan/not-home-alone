@@ -200,7 +200,7 @@ private fun SectionAction(
 }
 
 /**
- * The last row of a section cut to its first rows, such as "9 more in Produce"; a tap shows them all. A [section] whose
+ * The last row of a section cut to its first rows, such as "9 more in Bought"; a tap shows them all. A [section] whose
  * name is too long to say again gives its own [text].
  */
 @Composable

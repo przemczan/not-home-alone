@@ -188,12 +188,16 @@ Draw and test every list with little data and with a lot, before review.
 | When                        | Do                                                                           |
 | --------------------------- | ---------------------------------------------------------------------------- |
 | A list has over 20 rows     | Section titles with counts, what matters now first, load more while scrolling |
-| A section is long           | Fold it after five rows with "9 more in Produce"                             |
+| A section is long           | Fold it after five rows with "9 more in Bought", but see below               |
 | A list needs narrowing      | Chips in the options. The active one shows under the header                  |
 | A name is long              | One line, cut with an ellipsis. The full name shows when it is open          |
 | More than three people      | Two or three avatars, then "+4"                                              |
 | A count passes 99           | "99+"                                                                        |
 | Markers share a place       | One marker with their avatars                                                |
+
+- **Two kinds of rows never fold**, however long their section, as one out of
+  sight is easily missed: the items still to buy on a shopping list, and the
+  documents that expire soon.
 
 ## 7. States
 
@@ -279,7 +283,8 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
   the row's start, never behind the whole row.
 - **Spacing:** 20 dp at the sides, 12 dp inside the dock's panel. A row is at
   least 56 dp, or 64 dp with two lines, with a 44 dp lead slot and a 14 dp
-  gap, so text starts on the same line on every screen.
+  gap, so text starts on the same line on every screen. The 48 dp touch area of
+  a tick reaches into the row's padding, so it makes no row higher.
 - **Dock:** 8 dp from the sides, corners 32 dp, controls 48 dp with 8 dp
   between them, tabs 54 dp. It is 64 dp high, or 124 dp with tabs.
 - **Text:** title 30 sp, 22 sp on a pushed screen and in a panel, row title

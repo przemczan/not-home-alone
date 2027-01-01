@@ -60,6 +60,7 @@ import com.nothomealone.resources.ic_chevron_right
 import com.nothomealone.resources.ic_external_link
 import com.nothomealone.resources.mobile_components_menu_more
 import com.nothomealone.resources.mobile_components_row_opens_in_browser
+import com.nothomealone.ui.theme.MinimumTouchTarget
 import com.nothomealone.ui.theme.NhaFontWeight
 import com.nothomealone.ui.theme.NhaMemberColor
 import com.nothomealone.ui.theme.NhaRadius
@@ -77,6 +78,9 @@ internal const val LARGE_TEXT_SCALE = 1.5f
 /** Whether the text is so large that parts side by side go under each other. */
 internal val largeText: Boolean
     @Composable get() = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+
+/** Over and under what a row holds. */
+private val RowVerticalPadding = NhaSpacing.space2
 
 /** How a [ScreenRow]'s title stands out from the others. */
 enum class RowEmphasis {
@@ -391,8 +395,9 @@ fun LeadTime(
 }
 
 /**
- * The 44 dp slot before a row's text. A 48 dp touch target reaches a little past it; a time at large text makes
- * the slot grow rather than overlap the title.
+ * The 44 dp slot before a row's text. A 48 dp touch target, such as a tick's, reaches a little past its sides and
+ * into the row's padding above and below, so it doesn't make the row higher; a time at large text makes the slot
+ * grow rather than overlap the title.
  */
 @Composable
 internal fun LeadSlot(content: @Composable () -> Unit) {
@@ -402,7 +407,10 @@ internal fun LeadSlot(content: @Composable () -> Unit) {
                 val placeable = measurable.measure(constraints.copy(minWidth = 0))
                 val slot = NhaSpacing.controlMd.roundToPx()
                 val width = if (placeable.width > NhaSpacing.controlLg.roundToPx()) placeable.width else slot
-                layout(width, placeable.height) { placeable.placeRelative((width - placeable.width) / 2, 0) }
+                val touchTarget = MinimumTouchTarget.roundToPx()
+                val isTouchTarget = placeable.width == touchTarget && placeable.height == touchTarget
+                val reach = if (isTouchTarget) RowVerticalPadding.roundToPx() else 0
+                layout(width, placeable.height - reach * 2) { placeable.placeRelative((width - placeable.width) / 2, -reach) }
             },
     ) { content() }
 }
@@ -449,7 +457,7 @@ internal fun RowBox(
                 .then(tap)
                 .background(if (pressed) fill else Color.Transparent, shape)
                 .heightIn(min = minHeight)
-                .padding(horizontal = DesignLook.sidePadding, vertical = NhaSpacing.space2),
+                .padding(horizontal = DesignLook.sidePadding, vertical = RowVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(NhaSpacing.space3Point5),
         verticalAlignment = verticalAlignment,
         content = content,
