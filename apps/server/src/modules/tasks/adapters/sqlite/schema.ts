@@ -236,6 +236,8 @@ export const taskRewards = sqliteTable(
     description: text("description").notNull(),
     /** Points, 1–10,000. */
     cost: integer("cost").notNull(),
+    /** One of the contracts' fixed set; null for none. */
+    emoji: text("emoji"),
     /** Whether members may buy it; a switched-off one shows only to Parents. */
     active: integer("active", { mode: "boolean" }).notNull(),
     /** The Parent who made it. */
@@ -251,8 +253,8 @@ export const taskRewards = sqliteTable(
 );
 
 /**
- * Rewards members bought. A row keeps the reward's name and cost from when it was bought, so an
- * edit never reaches it, and outlives the reward, its `reward_id` set to null, and its buyer's
+ * Rewards members bought. A row keeps the reward's name, cost and emoji from when it was bought,
+ * so an edit never reaches it, and outlives the reward, its `reward_id` set to null, and its buyer's
  * removal; `deleteData` deletes them.
  */
 export const taskRewardPurchases = sqliteTable(
@@ -266,6 +268,8 @@ export const taskRewardPurchases = sqliteTable(
     rewardId: text("reward_id").references(() => taskRewards.id, { onDelete: "set null" }),
     /** The reward's name when it was bought. */
     rewardName: text("reward_name").notNull(),
+    /** The reward's emoji when it was bought; null for none. */
+    rewardEmoji: text("reward_emoji"),
     /** The points it cost when it was bought, which turning it down gives back. */
     points: integer("points").notNull(),
     /** The member who bought it. */

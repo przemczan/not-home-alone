@@ -314,6 +314,11 @@ while the Rewards module is on ([Rewards on the phone](../rewards/spec.md#on-the
 - **Ticking** a task, or swiping it right, marks it done with an Undo snackbar,
   which offers Undo only where the [rules](#who-may-do-what) allow it; for a
   recurring task it says when the next copy is due.
+- **Approving** is as quick for a Parent: a tap on the circle of a task that
+  waits, or a swipe to the right, approves it with Undo. With two or more
+  waiting, "Approve all" in the options approves them one after another and says
+  it once, with one Undo for all. One that another Parent already decided on
+  doesn't stop the rest.
 - **A task** opens from the dock with its details, its steps to tick and Mark
   as done, or Approve and Send back for a Parent. Its comments, with their
   count, are beside that button, and Edit, Share and Delete are in its options.
@@ -323,9 +328,9 @@ while the Rewards module is on ([Rewards on the phone](../rewards/spec.md#on-the
   and the others under "Add more". It asks before throwing away changes. A
   Parent sets a shared task's points there while it is open or waiting.
 - **A Child** who ticks a task with points gets the "Well done" panel, saying
-  whether the points were added or wait for a Parent, with "It isn't done yet"
-  while they may undo it. While they wait, it shows the points now and once
-  approved.
+  whether the points were added or come once a Parent has taken a look, with
+  "It isn't done yet" while they may undo it. While they wait, it shows the
+  points now and once approved.
 - **Comments** mention the task's assignees as on the web.
 - **When to remind you** opens from Tasks' options, and is in Settings ›
   Notifications too, at the top of Tasks. Reminders arrive as push

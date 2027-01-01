@@ -22,6 +22,7 @@ import com.nothomealone.resources.tasks_list_empty_completed_title
 import com.nothomealone.resources.tasks_list_empty_mine
 import com.nothomealone.resources.tasks_list_empty_waiting
 import com.nothomealone.resources.tasks_list_empty_waiting_title
+import com.nothomealone.resources.tasks_list_mobile_approve_task
 import com.nothomealone.resources.tasks_list_mobile_approved_by
 import com.nothomealone.resources.tasks_list_mobile_done_by
 import com.nothomealone.resources.tasks_list_mobile_done_by_you
@@ -32,6 +33,7 @@ import com.nothomealone.resources.tasks_list_mobile_sent_back
 import com.nothomealone.resources.tasks_list_mobile_steps
 import com.nothomealone.resources.tasks_list_mobile_waiting_for_approval
 import com.nothomealone.resources.tasks_list_mobile_waiting_for_parent
+import com.nothomealone.resources.tasks_task_approve
 import com.nothomealone.resources.tasks_task_mark_done
 import com.nothomealone.resources.tasks_task_mobile_only_you
 import com.nothomealone.resources.tasks_task_undo_done
@@ -240,7 +242,7 @@ private fun ListedTaskRow(
 ) {
     val task = listed.task
     if (listed.kind == RowKind.Waiting && uiState.approves) {
-        ToApproveRow(task, uiState, today, onOpen, tag)
+        ToApproveRow(task, uiState, today, onOpen, onApprove = { actions.onApprove(task) }, tag)
     } else {
         TickedTaskRow(
             task = task,
@@ -274,21 +276,39 @@ internal fun FoundTaskRow(
 /** A task's row in a list or on Today, for tests. */
 fun taskRowTag(taskId: String): String = "task-row-$taskId"
 
-/** What a Child did, for a Parent to look at: who and when, and the points it brings. */
+/**
+ * What a Child did, for a Parent to look at: who and when, and the points it brings. Its circle approves it, which a
+ * swipe does too, and shows ticked until the task leaves the list.
+ */
 @Composable
 private fun ToApproveRow(
     task: Task,
     uiState: TasksUiState,
     today: LocalDate,
     onOpen: () -> Unit,
+    onApprove: () -> Unit,
     tag: String,
 ) {
+    val approving = task.id in uiState.deciding
     ScreenRow(
         title = task.title,
         supporting = doneByText(task, uiState, today),
         value = if (uiState.viewer.showsPoints && task.points > 0) pointsText(task.points) else null,
-        lead = { MemberAvatar(task.doneBy, uiState, AvatarSize.Md, Modifier.clearAndSetSemantics {}) },
+        lead = {
+            Checkbox(
+                checked = approving,
+                onCheckedChange = { onApprove() },
+                label = stringResource(Res.string.tasks_list_mobile_approve_task, task.title),
+                shape = CheckboxShape.Round,
+                enabled = !approving,
+                showLabel = false,
+                modifier = Modifier.testTag("task-approve-${task.id}"),
+            )
+        },
+        // The line under the title names them.
+        trailing = { MemberAvatar(task.doneBy, uiState, AvatarSize.Sm, Modifier.clearAndSetSemantics {}) },
         mark = madeThroughMark(task.madeThrough, uiState.members.values),
+        swipe = RowSwipe(stringResource(Res.string.tasks_task_approve), Res.drawable.ic_check, onApprove),
         onClick = onOpen,
         modifier = Modifier.testTag(tag),
     )

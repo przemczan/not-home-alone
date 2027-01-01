@@ -120,6 +120,7 @@ private fun RewardChanges.backTo(reward: Reward): RewardChanges =
         description = description?.let { reward.description },
         cost = cost?.let { reward.cost },
         active = active?.let { reward.active },
+        emoji = emoji?.let { reward.emoji },
     )
 
 /** What the server knows of the points and rewards, as the viewer may see it. */

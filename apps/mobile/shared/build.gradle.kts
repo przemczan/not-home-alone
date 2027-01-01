@@ -375,6 +375,10 @@ val jvmTest = tasks.named<Test>("jvmTest") {
         .file(repository.resolve("packages/contracts/src/notifications/push-payload.ts"))
         .withPropertyName("pushPayloadContract")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .file(repository.resolve("packages/contracts/src/rewards/reward-emoji.ts"))
+        .withPropertyName("rewardEmojiContract")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // The updater's signature tests read the update helper's signed release.
     inputs
         .dir(repository.resolve("packages/update-helper/src/release/fixtures/signed-release"))

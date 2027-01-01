@@ -115,9 +115,9 @@ class TasksViewModel(
             combine(filter, open, done, ::Triple),
             combine(familyZone, familyToday(familyZone, clock).map<LocalDate, LocalDate?> { it }.onStart { emit(null) }, ::Pair),
             membersRepository.members.map { (it as? LoadState.Content)?.data.orEmpty().associateBy(Member::id) },
-            combine(viewerState, actions.marking, ::Pair),
+            combine(viewerState, actions.marking, actions.deciding, ::Triple),
             combine(loadingMore, offlineState.offline.map { it != null }, ::Pair),
-        ) { (picked, open, done), (zone, today), members, (current, marking), (more, offline) ->
+        ) { (picked, open, done), (zone, today), members, (current, marking, deciding), (more, offline) ->
             TasksUiState(
                 picked = picked,
                 open = open,
@@ -128,6 +128,7 @@ class TasksViewModel(
                 viewer = current,
                 loadMore = more,
                 marking = marking,
+                deciding = deciding,
                 offline = offline,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TasksUiState())
@@ -194,6 +195,8 @@ data class TasksUiState(
     val loadMore: LoadMore = LoadMore.Idle,
     /** The tasks being marked done or opened again, whose ticks wait. */
     val marking: Set<String> = emptySet(),
+    /** The tasks being approved or sent back, whose circles show ticked. */
+    val deciding: Set<String> = emptySet(),
     val offline: Boolean = false,
 ) {
     /** Whether the member approves what a Child marked done. */

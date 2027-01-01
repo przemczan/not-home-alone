@@ -7,8 +7,8 @@ import type { RewardsWriting } from "./writing.ts";
 
 /**
  * A Parent edits a reward, or switches it off or on (docs/rewards/spec.md). Purchases already
- * made keep the name and cost they had. A change that leaves the reward as it was writes and sends
- * nothing.
+ * made keep the name, cost and emoji they had. A change that leaves the reward as it was writes and
+ * sends nothing.
  */
 export class ChangeReward {
   readonly #writing: RewardsWriting;

@@ -113,6 +113,8 @@ fun TasksScreen(
                 onRefresh = viewModel::refresh,
                 onLoadMore = viewModel::loadMore,
                 onTick = { task, done -> if (done) viewModel.actions.markDone(task) else viewModel.actions.undoDone(task) },
+                onApprove = viewModel.actions::approve,
+                onApproveAll = viewModel.actions::approveAll,
                 onOpen = { taskPanels.open(it.id) },
                 onNewTask = { taskPanels.startForm(TaskFormRequest.New()) },
                 onAdd = viewModel::addTask,
@@ -155,6 +157,10 @@ internal class TasksScreenActions(
     val onLoadMore: () -> Unit = {},
     /** A row's tick, or a swipe: true marks the task done, false opens it again. */
     val onTick: (Task, Boolean) -> Unit = { _, _ -> },
+    /** A waiting row's circle, or a swipe. */
+    val onApprove: (Task) -> Unit = {},
+    /** Every task waiting for approval. */
+    val onApproveAll: (List<Task>) -> Unit = {},
     val onOpen: (Task) -> Unit = {},
     /** The new task form. */
     val onNewTask: () -> Unit = {},

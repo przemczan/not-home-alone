@@ -38,6 +38,7 @@ import kotlinx.serialization.encoding.*
  * @param active Whether members may buy it; a switched-off reward shows only to Parents.
  * @param createdBy The Parent who made the reward.
  * @param createdAt When the reward was made.
+ * @param emoji The reward's emoji; left out for none.
  */
 @Serializable
 
@@ -62,7 +63,10 @@ data class ListRewards200ResponseRewardsInner (
     @SerialName(value = "createdBy") @Required val createdBy: kotlin.String,
 
     /* When the reward was made. */
-    @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant
+    @SerialName(value = "createdAt") @Required val createdAt: kotlin.time.Instant,
+
+    /* The reward's emoji; left out for none. */
+    @SerialName(value = "emoji") val emoji: kotlin.String? = null
 
 ) {
 

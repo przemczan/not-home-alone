@@ -20,6 +20,7 @@ describe("a new reward", () => {
       name: "Ice cream",
       description: "A scoop",
       cost: 20,
+      emoji: null,
       active: true,
       createdBy: "parent",
       createdAt: madeAt,
@@ -60,6 +61,15 @@ describe("changing a reward", () => {
     expect(changeReward(before, { description: "" }).description).toBe("");
     expect(() => changeReward(before, { name: "" })).toThrow(InvalidReward);
     expect(() => changeReward(before, { cost: 0 })).toThrow(InvalidReward);
+  });
+
+  it("sets, keeps and takes off its emoji", () => {
+    const pizza = reward({ emoji: "🍕" });
+    expect(pizza.emoji).toBe("🍕");
+    expect(changeReward(pizza, { cost: 30 }).emoji).toBe("🍕");
+    const without = changeReward(pizza, { emoji: "" });
+    expect(without.emoji).toBeNull();
+    expect(sameReward(pizza, without)).toBe(false);
   });
 
   it("switches it off and on", () => {

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
@@ -75,7 +76,7 @@ class RewardsScreenTest {
                 RewardsScreenActions(onBuy = { did += "buy ${it.id}" }, onSeeTasks = { did += "tasks" }),
             )
 
-            onNode(hasText("10 points wait for a Parent")).assertExists()
+            onNode(hasText("10 more points on the way")).assertExists()
             onRow("reward-ice-cream", "5 more points needed")
             onNode(hasContentDescription("More options")).assertDoesNotExist()
 
@@ -167,9 +168,10 @@ class RewardsScreenTest {
 
             onNode(hasTestTag("reward-form-name")).performTextReplacement(" Pizza night ")
             onNode(hasTestTag("reward-form-cost")).performTextInput("80")
+            onNode(hasContentDescription("Pizza")).performScrollTo().performClick()
             onNode(button("Add the reward")).performClick()
             waitForIdle()
-            assertEquals(listOf(NewReward("Pizza night", "", 80)), made)
+            assertEquals(listOf(NewReward("Pizza night", "", 80, "🍕")), made)
 
             // The form waits for the answer, so a failure keeps what was typed.
             onNode(hasTestTag("reward-form-name")).assertExists()

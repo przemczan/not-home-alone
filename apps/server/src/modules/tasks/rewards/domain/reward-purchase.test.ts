@@ -19,7 +19,7 @@ const mum: Buyer = { memberId: "mum", role: "parent" };
 
 function reward(cost = 20): Reward {
   return newReward(
-    { name: "Ice cream", cost },
+    { name: "Ice cream", cost, emoji: "🍦" },
     { id: "reward", familyId: "family", createdBy: "mum" },
     madeAt,
   );
@@ -30,12 +30,13 @@ function bought(buyer: Buyer = kid, total = 50): Purchase {
 }
 
 describe("buying a reward", () => {
-  it("makes a Child's purchase wait, with the reward's name and cost from now", () => {
+  it("makes a Child's purchase wait, with the reward's name, cost and emoji from now", () => {
     expect(bought()).toEqual({
       id: "purchase",
       familyId: "family",
       rewardId: "reward",
       rewardName: "Ice cream",
+      rewardEmoji: "🍦",
       points: 20,
       memberId: "kid",
       status: "waiting",

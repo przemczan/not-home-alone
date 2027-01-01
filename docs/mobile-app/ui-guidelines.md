@@ -95,7 +95,7 @@ draws them on a working phone,
 | Add                        | Type in the dock, or tap the plus for the full form                                      |
 | Find                       | Type in the same field. Matches show first, "Add …" last. In a chat, Search is an option |
 | Open                       | Tap the row                                                                              |
-| Do the row's main action   | Tap its circle, or swipe right: tick off, mark done, reply                               |
+| Do the row's main action   | Tap its circle, or swipe right: tick off, mark done, approve, reply                      |
 | See other options          | The dots. Holding a row is a shortcut to the same options                                |
 | Change                     | The wide button: Edit where you read first, Save where it opens ready to change          |
 | Finish something to do     | The wide button: "Mark as done", or "Approve". Edit is then the first option             |
@@ -290,6 +290,9 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
     would be.
 - **A colour someone picked** for a note or a folder shows only in its tile at
   the row's start, never behind the whole row.
+- **An emoji someone picked**, as for a reward, takes the icon's place in that
+  tile. The app's own rows and texts never carry one
+  ([design system 0009](../design-system/decisions/0009-emoji.md)).
 - **Spacing:** 20 dp at the sides, 12 dp inside the dock's panel. A row is at
   least 56 dp, or 64 dp with two lines, with a 44 dp lead slot and a 14 dp
   gap, so text starts on the same line on every screen. The 48 dp touch area of
@@ -312,6 +315,8 @@ screen. A value that has no token yet gets one in `tokens.json` first, or in
 
 - Name the act on the button: "Delete the list", never "OK" or "Yes".
 - Say what happened and to what: "Milk deleted from Weekly shop".
+- To a Child, say what comes next in warm words, such as "10 more points on the
+  way", not what the system waits for.
 - Sentence case, no full stop on buttons, titles and status lines, and the
   terms of the [glossary](../product/spec.md#glossary). Every text goes
   through `packages/translations`.

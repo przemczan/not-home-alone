@@ -117,6 +117,9 @@ import com.nothomealone.resources.mobile_catalogue_design_who
 import com.nothomealone.resources.mobile_components_input_invalid
 import com.nothomealone.resources.mobile_just_say_it_change_said
 import com.nothomealone.resources.notes_colour_none
+import com.nothomealone.resources.rewards_emoji_names_ice_cream
+import com.nothomealone.resources.rewards_rewards_cost
+import com.nothomealone.resources.rewards_rewards_missing
 import com.nothomealone.text.wordStartRanges
 import com.nothomealone.ui.components.ActiveFilterChip
 import com.nothomealone.ui.components.AddLineRow
@@ -147,6 +150,7 @@ import com.nothomealone.ui.components.Fact
 import com.nothomealone.ui.components.FactRow
 import com.nothomealone.ui.components.GridPicture
 import com.nothomealone.ui.components.LargePictures
+import com.nothomealone.ui.components.LeadEmoji
 import com.nothomealone.ui.components.LeadTile
 import com.nothomealone.ui.components.LeadTime
 import com.nothomealone.ui.components.LocalDesignSurface
@@ -192,6 +196,7 @@ import com.nothomealone.ui.components.WeekdayPicker
 import com.nothomealone.ui.theme.NhaSpacing
 import com.nothomealone.ui.theme.NhaTheme
 import kotlinx.datetime.DayOfWeek
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Parts on a [ScreenLayout][com.nothomealone.ui.components.ScreenLayout]'s page. */
@@ -249,6 +254,14 @@ internal fun ScreenRowSamples() {
             swipe =
                 RowSwipe(stringResource(Res.string.mobile_catalogue_design_bought), Res.drawable.ic_check) { bought = !bought },
             onOptions = {},
+            onClick = {},
+        )
+        ScreenRow(
+            title = stringResource(Res.string.rewards_emoji_names_ice_cream),
+            supporting = pluralStringResource(Res.plurals.rewards_rewards_missing, 5, "5"),
+            value = pluralStringResource(Res.plurals.rewards_rewards_cost, 50, "50"),
+            lead = { LeadEmoji("🍦") },
+            progress = 0.9f,
             onClick = {},
         )
         val tomatoes = stringResource(Res.string.mobile_catalogue_design_tomatoes)

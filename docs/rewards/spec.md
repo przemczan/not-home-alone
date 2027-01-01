@@ -47,8 +47,8 @@ How a task earns points (approval, whose points, undo) is in
 
 From [tasks 0004](../tasks/decisions/0004-rewards.md):
 
-- Parents create, edit, switch off and delete rewards: a name, a description
-  and a cost in points.
+- Parents create, edit, switch off and delete rewards: a name, a description,
+  a cost in points and, if they like, an emoji.
 - Any member spends points on an active reward they can afford; the points
   are taken at once.
 - A Child's purchase waits until a Parent marks it given, or turns it down
@@ -56,16 +56,20 @@ From [tasks 0004](../tasks/decisions/0004-rewards.md):
 - **Limits:** a reward's name is 1–80 characters once trimmed, its
   description up to 500, and its cost a whole number of points from 1 to
   10,000.
+- **Emoji:** one of a fixed set of 24 that ships with the app
+  (`packages/contracts/src/rewards/reward-emoji.ts`), drawn by the device's own
+  emoji font. The server refuses any other. A reward without one shows a gift
+  icon.
 - **Switched off:** a switched-off reward can't be bought. Members see only
   active rewards; Parents see switched-off ones too, marked as off.
 - **Can afford:** a member's total is at least the cost. A total may already
   be below zero after an undo, and then nothing is affordable. Buying checks
   the total and takes the points in one transaction, so two purchases can't
   spend the same points.
-- **A purchase keeps** the reward's name and cost from when it was bought.
-  Editing a reward never changes its purchases; deleting it keeps them, no
-  longer linked to it, and one still waiting may still be given or turned
-  down.
+- **A purchase keeps** the reward's name, cost and emoji from when it was
+  bought. Editing a reward never changes its purchases; deleting it keeps
+  them, no longer linked to it, and one still waiting may still be given or
+  turned down.
 - **Turning down** needs no reason; the purchase's own points go back.
   Deciding a purchase already given or turned down is refused.
 - **Who sees purchases:** a member sees their own; a Parent sees everyone's.
@@ -171,16 +175,18 @@ the app's [new design](../mobile-app/design/new-design.html) and its
   - A purchase opens with Mark as given, which is one tap, and Turn it down,
     which asks first. Neither can be undone.
   - A reward opens ready to change, with its switch for whether it can be
-    bought. Its options buy it for the Parent, once they see what it costs, or
-    delete it, once asked.
+    bought and its emoji. Its options buy it for the Parent, once they see what
+    it costs, or delete it, once asked.
   - The dock's field finds a reward or starts a new one of the name typed; the
     plus opens the empty form. The options add or take away points, and open
     the points history and everyone's tasks, where points are given.
 - **A Child** sees their points, then what they can buy, what to collect for,
-  the nearest first, and what they bought. The status line says how many points
-  wait for a Parent. A reward they can afford opens with Buy, which says what
-  is left after; any other says how many points are missing and leads to their
-  tasks. The field only finds.
+  the nearest first, and what they bought. The status line says how many more
+  points are on the way, never that they wait for someone. Each reward to
+  collect for shows a bar of how far the Child is, and how many points are
+  missing. A reward they can afford opens with Buy, which says what is left
+  after; any other says how many points are missing and leads to their tasks.
+  The field only finds.
 - **Points history** goes by day and loads 30 at a time as it scrolls. A
   Parent picks whose from the options and adds or takes away points there,
   with a reason. A Child's leads to their tasks.

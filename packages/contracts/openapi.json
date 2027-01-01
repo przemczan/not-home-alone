@@ -57201,6 +57201,10 @@
                             "maximum": 9007199254740991,
                             "description": "What the reward costs, in points."
                           },
+                          "emoji": {
+                            "description": "The reward's emoji; left out for none.",
+                            "type": "string"
+                          },
                           "active": {
                             "type": "boolean",
                             "description": "Whether members may buy it; a switched-off reward shows only to Parents."
@@ -57310,6 +57314,10 @@
                     "minimum": 1,
                     "maximum": 10000,
                     "description": "What the reward costs, in points: 1–10,000."
+                  },
+                  "emoji": {
+                    "type": "string",
+                    "description": "The reward's emoji, one of the app's fixed set; empty for none."
                   }
                 },
                 "required": ["name", "cost"],
@@ -57343,6 +57351,10 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991,
                       "description": "What the reward costs, in points."
+                    },
+                    "emoji": {
+                      "description": "The reward's emoji; left out for none.",
+                      "type": "string"
                     },
                     "active": {
                       "type": "boolean",
@@ -57420,7 +57432,7 @@
     "/api/v1/rewards/{rewardId}": {
       "patch": {
         "operationId": "changeReward",
-        "description": "Changes a reward's name, description or cost, or switches it off or on. Only a Parent may; purchases already made keep the name and cost they had.",
+        "description": "Changes a reward's name, description, cost or emoji, or switches it off or on. Only a Parent may; purchases already made keep the name, cost and emoji they had.",
         "x-module": "rewards",
         "x-access": "view",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -57463,6 +57475,10 @@
                     "minimum": 1,
                     "maximum": 10000
                   },
+                  "emoji": {
+                    "type": "string",
+                    "description": "The reward's emoji, one of the app's fixed set; empty for none."
+                  },
                   "active": {
                     "description": "Switches the reward on, true, or off, false.",
                     "type": "boolean"
@@ -57498,6 +57514,10 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991,
                       "description": "What the reward costs, in points."
+                    },
+                    "emoji": {
+                      "description": "The reward's emoji; left out for none.",
+                      "type": "string"
                     },
                     "active": {
                       "type": "boolean",
@@ -57573,7 +57593,7 @@
       },
       "delete": {
         "operationId": "deleteReward",
-        "description": "Deletes a reward. Only a Parent may. Its purchases stay, with their name and cost, and one still waiting may still be given or turned down.",
+        "description": "Deletes a reward. Only a Parent may. Its purchases stay, with their name, cost and emoji, and one still waiting may still be given or turned down.",
         "x-module": "rewards",
         "x-access": "view",
         "security": [{ "sessionCookie": [] }, { "bearer": [] }],
@@ -57678,6 +57698,10 @@
                     "rewardName": {
                       "type": "string",
                       "description": "The reward's name when it was bought."
+                    },
+                    "rewardEmoji": {
+                      "description": "The reward's emoji when it was bought; left out for none.",
+                      "type": "string"
                     },
                     "points": {
                       "type": "integer",
@@ -57811,6 +57835,10 @@
                           "rewardName": {
                             "type": "string",
                             "description": "The reward's name when it was bought."
+                          },
+                          "rewardEmoji": {
+                            "description": "The reward's emoji when it was bought; left out for none.",
+                            "type": "string"
                           },
                           "points": {
                             "type": "integer",
@@ -57955,6 +57983,10 @@
                       "type": "string",
                       "description": "The reward's name when it was bought."
                     },
+                    "rewardEmoji": {
+                      "description": "The reward's emoji when it was bought; left out for none.",
+                      "type": "string"
+                    },
                     "points": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -58083,6 +58115,10 @@
                     "rewardName": {
                       "type": "string",
                       "description": "The reward's name when it was bought."
+                    },
+                    "rewardEmoji": {
+                      "description": "The reward's emoji when it was bought; left out for none.",
+                      "type": "string"
                     },
                     "points": {
                       "type": "integer",

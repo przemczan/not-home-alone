@@ -155,6 +155,36 @@
     "forbidden": "Only a Parent can do that.",
     "failed": "That didn't work. Try again."
   },
+  "emoji": {
+    "label": "Emoji",
+    "none": "No emoji",
+    "names": {
+      "ice-cream": "Ice cream",
+      "pizza": "Pizza",
+      "doughnut": "Doughnut",
+      "lollipop": "Sweets",
+      "popcorn": "Popcorn",
+      "film": "Film",
+      "television": "Television",
+      "video-game": "Video game",
+      "phone": "Phone",
+      "board-game": "Board game",
+      "puzzle": "Puzzle",
+      "toy": "Toy",
+      "books": "Books",
+      "art": "Art",
+      "football": "Football",
+      "bicycle": "Bicycle",
+      "swimming": "Swimming",
+      "roller-coaster": "Roller coaster",
+      "zoo": "Zoo",
+      "camping": "Camping",
+      "late-evening": "Late evening",
+      "sleepover": "Sleepover",
+      "clothes": "Clothes",
+      "money": "Money"
+    }
+  },
   "notifications": {
     "rewardPurchaseWaiting": {
       "title": "{{memberName}} bought a reward",
@@ -233,8 +263,8 @@
       "seeTasks": "See your tasks"
     },
     "child": {
-      "waiting_one": "{{points, number}} point waits for a Parent",
-      "waiting_other": "{{points, number}} points wait for a Parent",
+      "waiting_one": "{{points, number}} more point on the way",
+      "waiting_other": "{{points, number}} more points on the way",
       "withinReach_one": "{{count}} reward you can buy",
       "withinReach_other": "{{count}} rewards you can buy",
       "noneWithinReach": "No reward you can buy yet",

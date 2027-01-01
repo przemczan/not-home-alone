@@ -12,14 +12,16 @@ export interface PurchaseDecision {
 }
 
 /**
- * A reward a member bought. It keeps the reward's name and cost from when it was bought, so an
- * edit or a delete of the reward never changes it; `rewardId` is null once the reward is deleted.
+ * A reward a member bought. It keeps the reward's name, cost and emoji from when it was
+ * bought, so an edit or a delete of the reward never changes it; `rewardId` is null once the reward is deleted.
  */
 export interface Purchase {
   readonly id: string;
   readonly familyId: string;
   readonly rewardId: string | null;
   readonly rewardName: string;
+  /** Null for none. */
+  readonly rewardEmoji: string | null;
   /** The points it cost, taken from the buyer, and given back if it is turned down. */
   readonly points: number;
   /** The member who bought it. */
@@ -56,6 +58,7 @@ export function buyReward(
     familyId: reward.familyId,
     rewardId: reward.id,
     rewardName: reward.name,
+    rewardEmoji: reward.emoji,
     points: reward.cost,
     memberId: buyer.memberId,
     status: givenAtOnce ? "given" : "waiting",

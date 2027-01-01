@@ -19,6 +19,8 @@ and familyhub.pl offers 24 emoji reactions
   notes, titles and names.
 - **Chat reactions are emoji:** a row of six quick reactions, plus a fuller
   set behind a "more" button.
+- **A reward may have an emoji**, which a Parent picks from a fixed set of 24
+  ([Rewards](../../rewards/spec.md)).
 - **Drawn by the device's own emoji font.** No emoji images or fonts ship
   with the app.
 - **The app's own text and labels carry no emoji:** buttons, empty states,

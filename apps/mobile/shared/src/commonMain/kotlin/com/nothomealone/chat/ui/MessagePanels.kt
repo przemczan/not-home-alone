@@ -13,10 +13,10 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import com.nothomealone.chat.data.Message
 import com.nothomealone.chat.data.PollOption
-import com.nothomealone.chat.ui.components.EmojiButton
 import com.nothomealone.chat.ui.components.ReactionGroup
 import com.nothomealone.chat.ui.components.quickReactions
 import com.nothomealone.chat.ui.components.reactionEmoji
+import com.nothomealone.chat.ui.components.reactionOf
 import com.nothomealone.chat.ui.poll.closePollPanel
 import com.nothomealone.chat.ui.poll.pickDatePanel
 import com.nothomealone.chat.ui.poll.whoVotedPanel
@@ -43,6 +43,7 @@ import com.nothomealone.resources.ic_reply
 import com.nothomealone.resources.ic_smile_plus
 import com.nothomealone.resources.ic_trash_2
 import com.nothomealone.ui.components.DockPanel
+import com.nothomealone.ui.components.EmojiButton
 import com.nothomealone.ui.components.IconButton
 import com.nothomealone.ui.components.OptionRow
 import com.nothomealone.ui.components.OptionTile
@@ -263,7 +264,10 @@ private fun QuickReactionsRow(
                 .padding(bottom = NhaSpacing.space1),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        quickReactions.forEach { emoji -> EmojiButton(emoji = emoji, selected = emoji in given, onClick = { onPick(emoji) }) }
+        quickReactions.forEach { emoji ->
+            val name = reactionOf(emoji)?.let { stringResource(it.name) } ?: emoji
+            EmojiButton(emoji = emoji, name = name, selected = emoji in given, onClick = { onPick(emoji) })
+        }
         IconButton(icon = Res.drawable.ic_smile_plus, contentDescription = stringResource(Res.string.chat_reactions_more), onClick = onMore)
     }
 }
@@ -283,7 +287,12 @@ private fun reactionsPanel(
             PanelLabel(stringResource(group.title))
             FlowRow(modifier = Modifier.fillMaxWidth().padding(horizontal = NhaSpacing.space1)) {
                 reactionEmoji.filter { it.group == group }.forEach { reaction ->
-                    EmojiButton(emoji = reaction.emoji, selected = reaction.emoji in given, onClick = { onPick(reaction.emoji) })
+                    EmojiButton(
+                        emoji = reaction.emoji,
+                        name = stringResource(reaction.name),
+                        selected = reaction.emoji in given,
+                        onClick = { onPick(reaction.emoji) },
+                    )
                 }
             }
         }

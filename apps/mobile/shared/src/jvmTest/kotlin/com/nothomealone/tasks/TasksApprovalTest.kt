@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.nothomealone.tasks.FakeTasksRepository.Call
 import com.nothomealone.tasks.data.SENT_BACK_REASON_MAX_LENGTH
@@ -77,13 +79,43 @@ class TasksApprovalTest {
         }
 
     @Test
+    fun aTapOrASwipeOnWhatWaitsApprovesIt() =
+        runDesktopComposeUiTest(width = 360, height = 1000) {
+            val repository = FakeTasksRepository(TasksStates.all)
+            show(TasksScreenHost(repository))
+
+            tap(hasContentDescription("Approve Tidy your room"))
+            waitFor(hasText("Approved: 10 points for Ola"))
+            onNode(row("dishes")).performTouchInput { swipeRight() }
+
+            waitUntil(timeoutMillis = 5_000) { repository.calls.filterIsInstance<Call.Approve>().size == 2 }
+            assertEquals(listOf<Call>(Call.Approve("room"), Call.Approve("dishes")), repository.calls.filterIsInstance<Call.Approve>())
+        }
+
+    @Test
+    fun approveAllSaysItOnceAndOneUndoOpensThemAll() =
+        runDesktopComposeUiTest(width = 360, height = 1000) {
+            val repository = FakeTasksRepository(TasksStates.all)
+            show(TasksScreenHost(repository))
+
+            tap(options)
+            tap(hasTestTag("tasks-approve-all"))
+
+            waitFor(hasText("2 tasks approved"))
+            tap(hasText("Undo") and hasRole(Role.Button))
+            waitUntil(timeoutMillis = 5_000) {
+                repository.calls.containsAll(listOf(Call.UndoDone("room"), Call.UndoDone("dishes")))
+            }
+        }
+
+    @Test
     fun aChildSeesWhatWasSentBackAndWhyFirst() =
         runDesktopComposeUiTest(width = 360, height = 1000) {
             show(TasksScreenHost(FakeTasksRepository(TasksStates.olas, memberId = OTHER), TasksStates.ola))
 
             assertTrue(topOf("Sent back") < topOf("Today"))
             // What waits for a Parent is done for her, so it follows what is still to do.
-            assertTrue(topOf("Today") < topOf("Waiting for a Parent"))
+            assertTrue(topOf("Today") < topOf("Done, a Parent will take a look"))
 
             fun inBed(text: String) =
                 onNode(hasText(text) and hasAnyAncestor(row("bed")), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

@@ -187,6 +187,36 @@
     "forbidden": "Tylko rodzic może to zrobić.",
     "failed": "Nie udało się. Spróbuj ponownie."
   },
+  "emoji": {
+    "label": "Emoji",
+    "none": "Bez emoji",
+    "names": {
+      "ice-cream": "Lody",
+      "pizza": "Pizza",
+      "doughnut": "Pączek",
+      "lollipop": "Słodycze",
+      "popcorn": "Popcorn",
+      "film": "Film",
+      "television": "Telewizja",
+      "video-game": "Gra wideo",
+      "phone": "Telefon",
+      "board-game": "Gra planszowa",
+      "puzzle": "Puzzle",
+      "toy": "Zabawka",
+      "books": "Książki",
+      "art": "Plastyka",
+      "football": "Piłka nożna",
+      "bicycle": "Rower",
+      "swimming": "Pływanie",
+      "roller-coaster": "Kolejka górska",
+      "zoo": "Zoo",
+      "camping": "Kemping",
+      "late-evening": "Późny wieczór",
+      "sleepover": "Nocowanie",
+      "clothes": "Ubranie",
+      "money": "Pieniądze"
+    }
+  },
   "notifications": {
     "rewardPurchaseWaiting": {
       "title": "{{memberName}} kupuje nagrodę",
@@ -285,10 +315,10 @@
       "seeTasks": "Zobacz swoje zadania"
     },
     "child": {
-      "waiting_one": "{{points, number}} punkt czeka na rodzica",
-      "waiting_few": "{{points, number}} punkty czekają na rodzica",
-      "waiting_many": "{{points, number}} punktów czeka na rodzica",
-      "waiting_other": "{{points, number}} punktu czeka na rodzica",
+      "waiting_one": "Jeszcze {{points, number}} punkt w drodze",
+      "waiting_few": "Jeszcze {{points, number}} punkty w drodze",
+      "waiting_many": "Jeszcze {{points, number}} punktów w drodze",
+      "waiting_other": "Jeszcze {{points, number}} punktu w drodze",
       "withinReach_one": "Możesz kupić {{count}} nagrodę",
       "withinReach_few": "Możesz kupić {{count}} nagrody",
       "withinReach_many": "Możesz kupić {{count}} nagród",

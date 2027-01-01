@@ -49,17 +49,23 @@ internal fun AdjustPoints201Response.toPointsEntry(): PointsEntry =
         createdAt = createdAt,
     )
 
-internal fun ListRewards200ResponseRewardsInner.toReward(): Reward = Reward(id, name, description, cost.toInt(), active)
+internal fun ListRewards200ResponseRewardsInner.toReward(): Reward = Reward(id, name, description, cost.toInt(), active, emoji.orEmpty())
 
-internal fun CreateReward201Response.toReward(): Reward = Reward(id, name, description, cost.toInt(), active)
+internal fun CreateReward201Response.toReward(): Reward = Reward(id, name, description, cost.toInt(), active, emoji.orEmpty())
 
-internal fun ChangeReward200Response.toReward(): Reward = Reward(id, name, description, cost.toInt(), active)
+internal fun ChangeReward200Response.toReward(): Reward = Reward(id, name, description, cost.toInt(), active, emoji.orEmpty())
 
 internal fun NewReward.toRequest(): CreateRewardRequest =
-    CreateRewardRequest(name = name, cost = cost, description = description.takeIf { it.isNotEmpty() })
+    CreateRewardRequest(
+        name = name,
+        cost = cost,
+        description = description.takeIf { it.isNotEmpty() },
+        // An older server refuses a field it doesn't know.
+        emoji = emoji.takeIf { it.isNotEmpty() },
+    )
 
 internal fun RewardChanges.toRequest(): ChangeRewardRequest =
-    ChangeRewardRequest(name = name, description = description, cost = cost, active = active)
+    ChangeRewardRequest(name = name, description = description, cost = cost, active = active, emoji = emoji)
 
 internal fun ListPurchases200ResponsePurchasesInner.toPurchase(): Purchase =
     Purchase(
@@ -72,6 +78,7 @@ internal fun ListPurchases200ResponsePurchasesInner.toPurchase(): Purchase =
         boughtAt = boughtAt,
         decidedBy = decidedBy,
         decidedAt = decidedAt,
+        rewardEmoji = rewardEmoji.orEmpty(),
     )
 
 internal fun BuyReward201Response.toPurchase(): Purchase =
@@ -85,6 +92,7 @@ internal fun BuyReward201Response.toPurchase(): Purchase =
         boughtAt = boughtAt,
         decidedBy = decidedBy,
         decidedAt = decidedAt,
+        rewardEmoji = rewardEmoji.orEmpty(),
     )
 
 internal fun GivePurchase200Response.toPurchase(): Purchase =
@@ -98,4 +106,5 @@ internal fun GivePurchase200Response.toPurchase(): Purchase =
         boughtAt = boughtAt,
         decidedBy = decidedBy,
         decidedAt = decidedAt,
+        rewardEmoji = rewardEmoji.orEmpty(),
     )

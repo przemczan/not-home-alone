@@ -133,6 +133,7 @@ class RowSwipe(
  * [swipe] to the right does its main action. A [bar] before the text says whose it is, and a [supportingLead], such as a
  * small icon, starts the supporting line. A [detail] is a third line, quiet whatever the [emphasis], for what still holds,
  * such as when a calendar that didn't update last did.
+ * A [progress], from 0 to 1, is a bar under the words, which must say the same, as screen readers skip it.
  * A [mark] stands before both, for what isn't said in words, such as that an assistant added it.
  * A search marks the letters it found, [titleMarks] and [supportingMarks].
  * At large text the value goes under the title. A [strongValue] is what the row is about, as an amount.
@@ -152,6 +153,7 @@ fun ScreenRow(
     mark: RowMark? = null,
     emphasis: RowEmphasis = RowEmphasis.Plain,
     detail: String? = null,
+    progress: Float? = null,
     bar: RowBar? = null,
     supportingLead: (@Composable () -> Unit)? = null,
     swipe: RowSwipe? = null,
@@ -179,6 +181,7 @@ fun ScreenRow(
                 value = value,
                 emphasis = emphasis,
                 detail = detail,
+                progress = progress,
                 titleLines = titleLines,
                 wrap = wrap,
                 bar = bar,
@@ -369,15 +372,29 @@ fun LeadTile(
             accent -> colors.brandSubtle to colors.brandSubtleForeground
             else -> DesignLook.fill to colors.foreground
         }
+    LeadSquare(background, modifier) { Icon(icon = icon, contentDescription = null, tint = content) }
+}
+
+/** An [emoji] someone picked for what the row is about, such as a reward, in the place of a [LeadTile]'s icon. Screen readers skip it. */
+@Composable
+fun LeadEmoji(
+    emoji: String,
+    modifier: Modifier = Modifier,
+) = LeadSquare(DesignLook.fill, modifier.clearAndSetSemantics {}) { Text(text = emoji, fontSize = emojiSize()) }
+
+@Composable
+private fun LeadSquare(
+    background: Color,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
     Box(
         modifier =
             modifier
                 .size(NhaSpacing.controlMd)
                 .background(background, RoundedCornerShape(NhaRadius.lead)),
         contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon = icon, contentDescription = null, tint = content)
-    }
+    ) { content() }
 }
 
 /** When a row's event is, in the lead slot: its [start] over its [end]. */
@@ -475,7 +492,7 @@ internal fun RowBox(
     )
 }
 
-/** A row's title with its lines under it: the supporting one and, at large text, the value. */
+/** A row's title with its lines under it: the supporting one and, at large text, the value, then its [progress]. */
 @Composable
 internal fun RowScope.RowWords(
     title: String,
@@ -483,6 +500,7 @@ internal fun RowScope.RowWords(
     value: String?,
     emphasis: RowEmphasis = RowEmphasis.Plain,
     detail: String? = null,
+    progress: Float? = null,
     color: Color = NhaTheme.colors.foreground,
     titleLines: Int = 1,
     wrap: Boolean = false,
@@ -532,6 +550,11 @@ internal fun RowScope.RowWords(
         }
         if (detail != null) RowLine(AnnotatedString(detail), colors.mutedForeground, lines)
         if (value != null && largeText) RowLine(AnnotatedString(value), lineColor, lines)
+        if (progress != null) {
+            Box(modifier = Modifier.padding(top = NhaSpacing.space1Point5, bottom = NhaSpacing.space0Point5).clearAndSetSemantics {}) {
+                ProgressBar(progress = progress, variant = ProgressBarVariant.Strong, size = ProgressBarSize.Large)
+            }
+        }
     }
 }
 

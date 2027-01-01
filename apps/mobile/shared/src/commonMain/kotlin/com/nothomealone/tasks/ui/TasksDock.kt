@@ -13,6 +13,7 @@ import com.nothomealone.resources.Res
 import com.nothomealone.resources.ic_bell
 import com.nothomealone.resources.ic_check
 import com.nothomealone.resources.ic_clock
+import com.nothomealone.resources.ic_list_checks
 import com.nothomealone.resources.ic_plus
 import com.nothomealone.resources.ic_trophy
 import com.nothomealone.resources.ic_user
@@ -20,6 +21,7 @@ import com.nothomealone.resources.ic_users
 import com.nothomealone.resources.tasks_list_groups_done
 import com.nothomealone.resources.tasks_list_mobile_add
 import com.nothomealone.resources.tasks_list_mobile_add_typed
+import com.nothomealone.resources.tasks_list_mobile_approve_all
 import com.nothomealone.resources.tasks_list_mobile_everyone
 import com.nothomealone.resources.tasks_list_mobile_find
 import com.nothomealone.resources.tasks_list_mobile_find_done
@@ -118,6 +120,16 @@ private fun optionsPanel(
                 )
             },
         )
+        val waiting = uiState.waiting
+        if (uiState.approves && waiting.size > 1) {
+            OptionRow(
+                text = stringResource(Res.string.tasks_list_mobile_approve_all),
+                icon = Res.drawable.ic_list_checks,
+                onClick = closeThen { actions.onApproveAll(waiting) },
+                value = waiting.size.toString(),
+                modifier = Modifier.testTag("tasks-approve-all"),
+            )
+        }
         if (uiState.viewer.rewardsOn) {
             OptionRow(
                 text = stringResource(Res.string.tasks_list_mobile_rewards),

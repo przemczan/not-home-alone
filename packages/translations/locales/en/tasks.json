@@ -43,16 +43,18 @@
       "waiting": "Waiting",
       "waitingForYou": "Waiting for you",
       "waitingForApproval": "Waiting for your approval",
-      "waitingForParent": "Waiting for a Parent",
+      "waitingForParent": "Done, a Parent will take a look",
       "sentBack": "Sent back",
       "statusOverdue": "{{count}} overdue",
       "statusToday": "{{count}} today",
       "statusDueToday": "{{count}} due today",
       "statusToApprove": "{{count}} to approve",
-      "statusWaiting": "{{count}} waiting for a Parent",
+      "statusWaiting": "{{count}} for a Parent to check",
       "statusOpen": "{{count}} open",
       "newestFirst": "Newest first",
       "nothingToApprove": "Nothing to approve",
+      "approveTask": "Approve {{title}}",
+      "approveAll": "Approve all",
       "getting": "Getting the tasks",
       "find": "Find a task",
       "findOrAdd": "Find or add a task",
@@ -147,7 +149,7 @@
     "sendBack": "Send back",
     "approvedBy": "Approved by {{name}}",
     "waitingForYou": "Waiting for your approval",
-    "waitingForParent": "Waiting for a Parent's approval",
+    "waitingForParent": "A Parent will take a look",
     "approveHint": "{{name}} marked it done {{when}}. Approving adds {{points}} points.",
     "doneHint": "{{name}} marked it done {{when}}.",
     "sentBack": "Sent back",
@@ -265,7 +267,7 @@
   },
   "toast": {
     "done": "{{title}} done.",
-    "doneWaiting": "{{title}} marked done. It waits for a Parent's approval.",
+    "doneWaiting": "{{title}} marked done. A Parent will take a look.",
     "approved": "{{title}} approved. {{points}} points added to {{name}}.",
     "approvedNoPoints": "{{title}} approved.",
     "sentBack": "{{title}} sent back.",
@@ -274,7 +276,9 @@
     "undo": "Undo",
     "mobile": {
       "approved_one": "Approved: {{points, number}} point for {{name}}",
-      "approved_other": "Approved: {{points, number}} points for {{name}}"
+      "approved_other": "Approved: {{points, number}} points for {{name}}",
+      "approvedAll_one": "{{count}} task approved",
+      "approvedAll_other": "{{count}} tasks approved"
     }
   },
   "categories": {

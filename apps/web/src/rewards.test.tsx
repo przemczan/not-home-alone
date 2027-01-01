@@ -516,6 +516,9 @@ describe("the rewards as a Parent", () => {
     await user.type(within(sheet).getByRole("textbox", { name: "Name" }), " Ice cream ");
     await user.type(cost, "15");
     expect(cost).toHaveAccessibleDescription("From 1 to 10,000.");
+    const picker = within(sheet).getByRole("radiogroup", { name: /^Emoji/ });
+    expect(within(picker).getByRole("radio", { name: "No emoji" })).toBeChecked();
+    await user.click(within(picker).getByRole("radio", { name: "Ice cream" }));
     await user.click(within(sheet).getByRole("button", { name: "Add the reward" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -523,6 +526,7 @@ describe("the rewards as a Parent", () => {
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       name: "Ice cream",
       cost: 15,
+      emoji: "🍦",
     });
     expect(await screen.findByText("Ice cream added.")).toBeVisible();
     const [ice] = await rowsOf("Rewards");
@@ -573,6 +577,28 @@ describe("the rewards as a Parent", () => {
     ]);
     const [ice] = await rowsOf("Rewards");
     expect(await ice!.findByText("Off")).toBeVisible();
+  });
+
+  it("shows a reward's emoji, and takes it off on edit", async () => {
+    const calls = stubApi({
+      ...platform("edit"),
+      "GET /api/v1/rewards/points": familyTotals,
+      "GET /api/v1/rewards": () => ({ rewards: [iceCream({ emoji: "🍦" })] }),
+      "GET /api/v1/rewards/purchases": () => ({ purchases: [] }),
+      [`PATCH /api/v1/rewards/${ICE_CREAM}`]: () => iceCream(),
+    });
+    const { user } = renderApp("/rewards", surfaces);
+
+    const [ice] = await rowsOf("Rewards");
+    expect(ice!.getByText("🍦")).toHaveAttribute("aria-hidden", "true");
+    await pickFromMenu(user, "Ice cream", "Edit");
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit the reward" }));
+    expect(dialog.getByRole("radio", { name: "Ice cream" })).toBeChecked();
+    await user.click(dialog.getByRole("radio", { name: "No emoji" }));
+    await user.click(dialog.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === "PATCH")?.body).toEqual({ emoji: "" });
+    });
   });
 
   it("switches a reward off at once, with Undo in its toast, and on again", async () => {
