@@ -43,15 +43,23 @@ class AuthRepository(
     private val state = MutableStateFlow<SessionState>(SessionState.Starting)
     val session: StateFlow<SessionState> = state.asStateFlow()
 
+    private val signedInBefore = MutableStateFlow(false)
+
+    /** Whether someone has ever signed in on this phone, on any server; known once the session isn't Starting. */
+    val hasSignedIn: StateFlow<Boolean> = signedInBefore.asStateFlow()
+
     /** Held while the session ends on the phone, and while a profile is kept, which mustn't outlive it. */
     private val ending = Mutex()
 
     /** Reads the kept server, token and profile: the app opens signed in, offline too, when they are there. */
     suspend fun restore() {
+        signedInBefore.value = deviceSettings.hasSignedIn()
         val server = deviceSettings.serverHost()?.let(ServerAddress::fromSaved)
         val profile = deviceSettings.signedInProfile()?.let(::decodeProfile)
         val token = tokenStore.bearerToken()
         if (server != null && token != null && profile != null) {
+            // Signed in before the app kept this.
+            if (!hasSignedIn.value) keepHasSignedIn()
             state.value = SessionState.SignedIn(server, profile.member, profile.family)
             return
         }
@@ -104,6 +112,14 @@ class AuthRepository(
     suspend fun chooseServer(server: ServerAddress) {
         deviceSettings.setServerHost(server.host)
         state.value = SessionState.SignedOut(server)
+    }
+
+    /**
+     * Back to the address screen for an address a link brought. The server kept stays kept until the member
+     * continues with another, as any web page can send such a link.
+     */
+    fun askForServer() {
+        state.value = SessionState.NoServer()
     }
 
     /** "Change" and "Change server": back to the address screen, with the last address filled in. */
@@ -248,6 +264,7 @@ class AuthRepository(
                 val profile = profileOf(signedIn)
                 deviceSettings.setServerHost(server.host)
                 deviceSettings.setSignedInProfile(json.encodeToString(SignedInProfile.serializer(), profile))
+                keepHasSignedIn()
                 state.value = SessionState.SignedIn(server, profile.member, profile.family)
                 GoogleAccountSignInResult.SignedIn
             }
@@ -306,6 +323,11 @@ class AuthRepository(
         deviceSettings.setSignedInProfile(null)
         val server = currentServer()
         state.value = if (server != null) SessionState.SignedOut(server) else SessionState.NoServer()
+    }
+
+    private suspend fun keepHasSignedIn() {
+        deviceSettings.setHasSignedIn()
+        signedInBefore.value = true
     }
 
     private fun currentServer(): ServerAddress? =

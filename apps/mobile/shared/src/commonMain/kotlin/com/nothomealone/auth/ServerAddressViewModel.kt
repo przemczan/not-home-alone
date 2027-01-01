@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -25,6 +26,8 @@ data class ServerAddressUiState(
     val error: ServerAddressError? = null,
     /** The host the error names, as it was checked. */
     val errorAddress: String = "",
+    /** The address came from a link the app was opened with, and the member hasn't edited it. */
+    val fromLink: Boolean = false,
 ) {
     val canContinue: Boolean get() = typed.isNotBlank() && !checking
 }
@@ -32,10 +35,12 @@ data class ServerAddressUiState(
 /**
  * The server's address, checked against `/api/meta` before the browser opens
  * (docs/mobile-app/decisions/0016). A version mismatch keeps the server and opens the version prompt.
+ * An address a link brought only fills the field: nothing is checked until the member continues.
  */
 class ServerAddressViewModel(
     private val authRepository: AuthRepository,
     private val versionGate: VersionGate,
+    private val serverAddressLinks: ServerAddressLinks,
 ) : ViewModel() {
     private val state =
         MutableStateFlow(
@@ -46,8 +51,12 @@ class ServerAddressViewModel(
     val uiState: StateFlow<ServerAddressUiState> = state.asStateFlow()
     private var checking: Job? = null
 
+    init {
+        viewModelScope.launch { serverAddressLinks.address.filterNotNull().collect(::fillIn) }
+    }
+
     /** Editing the field clears the error. */
-    fun onAddressChange(typed: String) = state.update { it.copy(typed = typed, error = null) }
+    fun onAddressChange(typed: String) = state.update { it.copy(typed = typed, error = null, fromLink = false) }
 
     /** "Continue" and the keyboard's Done. */
     fun onContinue() {
@@ -65,6 +74,12 @@ class ServerAddressViewModel(
     fun onStop() {
         checking?.cancel()
         state.update { it.copy(checking = false) }
+    }
+
+    private fun fillIn(address: ServerAddress) {
+        onStop()
+        state.update { it.copy(typed = address.host, error = null, fromLink = true) }
+        serverAddressLinks.markFilledIn()
     }
 
     private fun check(address: ServerAddress) {

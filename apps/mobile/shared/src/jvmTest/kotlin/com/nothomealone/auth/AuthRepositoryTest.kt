@@ -475,6 +475,35 @@ class AuthRepositoryTest {
         }
 
     @Test
+    fun remembersThatSomeoneSignedInAfterSigningOutAndChangingServer() =
+        runTest {
+            setUp()
+            happyPath()
+            repository.restore()
+            assertFalse(repository.hasSignedIn.value)
+
+            signIn()
+            repository.signOut()
+            repository.changeServer()
+
+            assertTrue(repository.hasSignedIn.value)
+            assertTrue(settings.hasSignedIn())
+        }
+
+    @Test
+    fun aSessionKeptBeforeTheAppRememberedItCountsAsSignedIn() =
+        runTest {
+            setUp()
+            settings.setServerHost("home.nowak.family")
+            settings.setSignedInProfile("""{"member":{"id":"m1","displayName":"Anna","isAdmin":false},"family":{"name":null}}""")
+            tokens.save("tok-1")
+
+            repository.restore()
+
+            assertTrue(settings.hasSignedIn())
+        }
+
+    @Test
     fun queuedChangesSumsTheCounters() =
         runTest {
             setUp()

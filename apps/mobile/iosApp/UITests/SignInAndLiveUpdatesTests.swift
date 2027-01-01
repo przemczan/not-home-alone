@@ -18,7 +18,7 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         robot.keepScreenshot("untrusted-certificate")
 
         try robot.submit(family.server, in: "Server address")
-        try robot.tap(containing: "Sign in in your browser")
+        try robot.tap(containing: "Continue in your browser")
         try await robot.signInInBrowser(username: family.username, password: family.password)
 
         try robot.tap("Shopping")
@@ -54,7 +54,7 @@ final class SignInAndLiveUpdatesTests: XCTestCase {
         XCTAssertTrue(tiles.allSatisfy(\.bearer), "A tile was asked for without the token's header")
 
         robot.start()
-        try robot.find(containing: "Sign in in your browser")
+        try robot.find(containing: "Continue in your browser")
         let tilesAfter = try await server.mapTiles().count
         XCTAssertEqual(tilesAfter, tiles.count, "The app asked for a tile after signing out")
         XCTAssertFalse(robot.isShown("More"), "The app is signed in again after signing out")

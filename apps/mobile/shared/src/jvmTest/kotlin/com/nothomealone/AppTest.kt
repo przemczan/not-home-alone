@@ -8,6 +8,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.v2.runComposeUiTest
+import com.nothomealone.auth.AppLinkInbox
+import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.platform.DeviceSettings
 import com.nothomealone.ui.components.hasRole
@@ -25,6 +27,8 @@ import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 // On the desktop JVM: commonTest also runs as Android host tests, where Compose UI tests need a device
 // (docs/mobile-app/decisions/0010-testing.md). Koin holds the app's real modules, with the server
@@ -91,8 +95,61 @@ class AppTest {
             saveServer()
             setContent { App() }
 
-            waitFor(button("Sign in in your browser"))
+            waitFor(button("Continue in your browser"))
             onNode(hasText("home.nowak.family") and hasRole(Role.Button)).assertIsDisplayed()
+        }
+
+    private val serverLink = "com.notnullsoft.nothomealone:/server-address?address=home.nowak.family%3A8443"
+
+    private fun open(link: String) = koin.get<AppLinkInbox>().deliver(link)
+
+    private fun addressField(address: String) = hasContentDescription("Server address") and hasText(address)
+
+    @Test
+    fun aServerLinkFillsInTheAddressAndWaitsForContinue() =
+        runComposeUiTest {
+            // The link starts the app, before anything reads it.
+            open(serverLink)
+            setContent { App() }
+
+            waitFor(addressField("home.nowak.family:8443"))
+            onNode(hasText("From the link you opened.", substring = true)).assertIsDisplayed()
+            assertNull(runBlocking { koin.get<DeviceSettings>().serverHost() })
+
+            clickOnUiThread(button("Continue"))
+            waitFor(button("Continue in your browser"))
+            onNode(hasText("Welcome") and isHeading()).assertIsDisplayed()
+        }
+
+    @Test
+    fun signedOutALinkToAnotherServerAsksForItAndKeepsTheSavedOne() =
+        runComposeUiTest {
+            saveServer()
+            setContent { App() }
+            waitFor(button("Continue in your browser"))
+
+            open("com.notnullsoft.nothomealone:/server-address?address=home.nowak.family")
+            waitForIdle()
+            onNode(button("Continue in your browser")).assertIsDisplayed()
+
+            open(serverLink)
+            waitFor(addressField("home.nowak.family:8443"))
+            assertEquals("home.nowak.family", runBlocking { koin.get<DeviceSettings>().serverHost() })
+        }
+
+    @Test
+    fun signedInAServerLinkDoesNothingEvenAfterSigningOut() =
+        runComposeUiTest {
+            signIn()
+            setContent { App() }
+            waitFor(hasText(", Anna", substring = true) and isHeading())
+
+            open(serverLink)
+            waitForIdle()
+            runBlocking { koin.get<AuthRepository>().signOut() }
+
+            waitFor(button("Continue in your browser"))
+            onNode(hasText("Welcome back") and isHeading()).assertIsDisplayed()
         }
 
     @Test
@@ -114,7 +171,7 @@ class AppTest {
             waitFor(hasText("Sign out on this phone?"))
             clickOnUiThread(button("Sign out"))
 
-            waitFor(button("Sign in in your browser"))
+            waitFor(button("Continue in your browser"))
         }
 
     @Test
@@ -126,7 +183,7 @@ class AppTest {
 
             waitFor(hasText("Update the app") and isHeading())
             onNode(button("Download the update")).assertIsDisplayed()
-            onNode(button("Sign in in your browser")).assertDoesNotExist()
+            onNode(button("Continue in your browser")).assertDoesNotExist()
         }
 
     @Test

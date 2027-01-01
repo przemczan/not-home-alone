@@ -84,7 +84,7 @@ class SignInScreenTest {
             onNode(hasText("Sign in") and isHeading()).assertIsDisplayed()
             onNode(button("Continue with Google")).assertDoesNotExist()
             onNode(button("Sign in with a passkey")).assertDoesNotExist()
-            onNode(button("Sign in in your browser")).performClick()
+            onNode(button("Continue in your browser")).performClick()
             assertEquals(1, signIns)
 
             onNode(serverRow and hasText("1.4.2")).performClick()

@@ -6,11 +6,14 @@ import {
   type SsoCallbackError,
 } from "@nothomealone/contracts";
 import { Alert, Button, Input, PasswordInput } from "@nothomealone/design-system";
-import { useNavigate } from "@tanstack/react-router";
+import { Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { appNavigation } from "../../api/app-sign-in.ts";
 import { useAcceptInvitation, useInvitation, useJoinWithPasskey } from "../../api/invitations.ts";
+import { useSession } from "../../api/session.ts";
 import { useEnabledSsoProviders, useStartSsoJoin } from "../../api/sso.ts";
+import { appLink } from "../../shell/app-link.ts";
 import { CredentialChoice } from "../../shell/credential-choice.tsx";
 import { commonErrorKey, passkeyErrorKey, problemTypeOf } from "../../shell/errors.ts";
 import { useTokenFromAddress } from "../../shell/fragment-token.ts";
@@ -41,6 +44,15 @@ const joinErrors = [
 ] as const satisfies readonly SsoCallbackError[];
 type JoinError = (typeof joinErrors)[number];
 
+interface JoinSearch {
+  /** Joining worked, here or with a provider: the page offers the mobile app before going home. */
+  readonly joined?: true;
+}
+
+export function validateJoinSearch(search: Record<string, unknown>): JoinSearch {
+  return search["joined"] === true ? { joined: true } : {};
+}
+
 /**
  * Joining the family by an invitation (`/join#<token>`): the invitee picks a username and a display
  * name, then a passkey, a password or an enabled SSO provider, and is signed in with the
@@ -49,6 +61,14 @@ type JoinError = (typeof joinErrors)[number];
  * token and what was typed from the draft kept before leaving.
  */
 export function JoinPage() {
+  const { joined } = useSearch({ from: "/join" });
+  const session = useSession();
+  // Apart from the invitation, which follows the address: going home would start again with each
+  // change of it.
+  return joined === true && session.data?.signedIn === true ? <Joined /> : <Invitation />;
+}
+
+function Invitation() {
   const { t } = useTranslation("accounts");
   const fromAddress = useTokenFromAddress();
   const [draft] = useState(readSsoJoinDraft);
@@ -65,6 +85,41 @@ export function JoinPage() {
       draft={draft?.token === token ? draft : undefined}
       callbackError={callbackError}
     />
+  );
+}
+
+/**
+ * The new member is signed in: on a phone the page offers the app, which then needs no address
+ * typed, and the browser to whoever hasn't got it. Elsewhere it goes home.
+ */
+function Joined() {
+  const { t } = useTranslation("accounts");
+  const navigate = useNavigate();
+  const link = appLink.toThisServer();
+  if (link === undefined) return <Navigate to="/" replace />;
+  return (
+    <SignedOutCard title={t("join.joined.title")} description={t("join.joined.intro")}>
+      <div className="flex flex-col gap-4">
+        <Button
+          size="lg"
+          onClick={() => {
+            appNavigation.assign(link);
+          }}
+        >
+          {t("join.joined.openInApp")}
+        </Button>
+        <p className="m-0 type-body-sm text-muted-foreground">{t("join.joined.noApp")}</p>
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={() => {
+            void navigate({ to: "/", replace: true });
+          }}
+        >
+          {t("join.joined.continueInBrowser")}
+        </Button>
+      </div>
+    </SignedOutCard>
   );
 }
 
@@ -165,7 +220,9 @@ function JoinForm({ token, role, familyName, draft, callbackError, onUsedUp }: J
     const handlers = {
       onSuccess: (session: unknown) => {
         // Null: the invitee closed the browser's prompt, so the form stays as it was.
-        if (session !== null) void navigate({ to: "/", replace: true });
+        if (session !== null) {
+          void navigate({ to: "/join", search: { joined: true }, replace: true });
+        }
       },
       onError: (error: Error) => {
         if (problemTypeOf(error) === problemTypes.invitationInvalid) onUsedUp();

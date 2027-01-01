@@ -367,6 +367,11 @@
   <string name="accounts_join_intro_with_sso">Dołączasz jako %1$s. Wybierz nazwę użytkownika i swoją nazwę, a potem klucz dostępu albo hasło, albo dołącz przez jednego z dostawców poniżej.</string>
   <string name="accounts_join_invalid_body">Mogło już zostać użyte, unieważnione albo wygasło. Poproś osobę, od której je masz, o nowe.</string>
   <string name="accounts_join_invalid_title">To zaproszenie nie działa</string>
+  <string name="accounts_join_joined_continue_in_browser">Kontynuuj w przeglądarce</string>
+  <string name="accounts_join_joined_intro">Korzystaj z NotHomeAlone w aplikacji na tym telefonie. Otworzy się z wpisanym adresem Twojego serwera.</string>
+  <string name="accounts_join_joined_no_app">Nic się nie dzieje? To znaczy, że na tym telefonie nie ma aplikacji. NotHomeAlone działa też w przeglądarce.</string>
+  <string name="accounts_join_joined_open_in_app">Otwórz w aplikacji</string>
+  <string name="accounts_join_joined_title">Jesteś już w rodzinie</string>
   <string name="accounts_join_no_link_body">Aby dołączyć, otwórz otrzymany link z zaproszeniem.</string>
   <string name="accounts_join_no_link_title">Otwórz swoje zaproszenie</string>
   <string name="accounts_join_other_ways">Inne sposoby dołączenia</string>
@@ -6118,6 +6123,7 @@
   <string name="mobile_sign_in_server_errors_not_not_home_alone">%1$s nie jest serwerem NotHomeAlone.</string>
   <string name="mobile_sign_in_server_errors_unreachable">Ten serwer nie odpowiada. Sprawdź adres i połączenie z internetem.</string>
   <string name="mobile_sign_in_server_errors_untrusted_certificate">Ten telefon nie ufa certyfikatowi serwera.</string>
+  <string name="mobile_sign_in_server_from_link">Z otwartego linku. Przejdź dalej, jeśli to serwer Twojej rodziny.</string>
   <string name="mobile_sign_in_server_hint">Zapytaj osobę, która uruchomiła NotHomeAlone dla Twojej rodziny.</string>
   <string name="mobile_sign_in_server_label">Adres serwera</string>
   <string name="mobile_sign_in_server_status">Adres, który otwierasz w przeglądarce</string>
@@ -6137,7 +6143,8 @@
   <string name="mobile_sign_in_start_tap_to_change">Dotknij, aby zmienić</string>
   <string name="mobile_sign_in_start_title">Zaloguj się</string>
   <string name="mobile_sign_in_start_use_password">Użyj hasła w przeglądarce</string>
-  <string name="mobile_sign_in_start_welcome">Witaj ponownie</string>
+  <string name="mobile_sign_in_start_welcome">Witaj</string>
+  <string name="mobile_sign_in_start_welcome_back">Witaj ponownie</string>
   <string name="mobile_states_ask_admin">Jeśli tego potrzebujesz, poproś administratora.</string>
   <string name="mobile_states_ask_named">W razie potrzeby pomoże %1$s.</string>
   <string name="mobile_states_ask_parent">Jeśli tego potrzebujesz, poproś Rodzica.</string>

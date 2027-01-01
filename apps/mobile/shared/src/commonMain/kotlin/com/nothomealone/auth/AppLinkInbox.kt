@@ -5,9 +5,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * The links the app is opened with, such as the sign-in code's return: the activity delivers each, and
- * the sign-in flow reads them. The last link waits for its reader, as it can arrive before the screen
- * that reads it, when the process was restarted by the link itself.
+ * The links the app is opened with, the sign-in code's return and a server's address: the platform delivers
+ * each, and [SignInViewModel] and [ServerAddressLinks] read their own. The last link waits for its reader, as
+ * it can arrive before the screen that reads it, when the process was restarted by the link itself.
  */
 class AppLinkInbox {
     private val pending = MutableSharedFlow<String>(replay = 1)

@@ -25,6 +25,7 @@ class VersionGateTest {
     private var versions = listOf("v1")
     private var offline = false
     private var checks = 0
+    private var beforeAnswer: () -> Unit = {}
     private val time = TestTimeSource()
 
     private val gate =
@@ -32,6 +33,7 @@ class VersionGateTest {
             MetaCheck(
                 testApiClient {
                     checks++
+                    beforeAnswer()
                     if (offline) throw IOException("offline")
                     respond(
                         """{"apiVersions":[${versions.joinToString(",") { """{"version":"$it"}""" }}],"release":"1.4.2"}""",
@@ -97,6 +99,18 @@ class VersionGateTest {
             assertEquals(MetaVerdict.Unreachable, gate.check(testServer))
 
             assertIs<VersionPrompt.UpdateApp>(gate.prompt.value)
+        }
+
+    @Test
+    fun anAnswerThatComesOnceTheServerIsForgottenOpensNothing() =
+        runTest {
+            versions = listOf("v2")
+            beforeAnswer = gate::forget
+
+            gate.check(testServer)
+
+            assertNull(gate.prompt.value)
+            assertNull(gate.meta.value)
         }
 
     @Test

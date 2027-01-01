@@ -261,6 +261,10 @@ connections. Each fact links its ADR.
   the role preset; a link to copy or an email when SMTP is set; single use,
   7 days by default, revocable. The invitee sets a password or joins with an
   enabled SSO provider ([Sign-in](#sign-in)).
+  - **Once joined:** on a phone, over https, the page offers "Open in the app",
+    which fills the server's address in there
+    ([mobile-app 0016](../mobile-app/decisions/0016-sign-in-from-the-server-address.md)),
+    and "Continue in the browser". Elsewhere they go to Today.
   - **Email and language:** both optional. The email is trimmed, lowercased
     and kept on the invitation; the language is English or Polish, and none
     means the instance's default. It isn't matched against members' emails.

@@ -12,6 +12,20 @@
 		<string>en</string>
 		<string>pl</string>
 	</array>
+	<!-- The app's own links, such as the web app's "Open in the app" (docs/mobile-app/decisions/0016). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>com.notnullsoft.nothomealone</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.notnullsoft.nothomealone</string>
+			</array>
+		</dict>
+	</array>
 	<!-- What iOS shows as it asks the member; App/InfoPlist.xcstrings has each language's. -->
 	<key>NSCameraUsageDescription</key>
 	<string>NotHomeAlone uses the camera when you take a photo or a video to send, add to a document or set as a profile photo.</string>

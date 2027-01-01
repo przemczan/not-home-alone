@@ -34,5 +34,17 @@ final class AppWindow: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = IosAppKt.mainViewController()
         window.makeKeyAndVisible()
         self.window = window
+        openLinks(options.urlContexts)
+    }
+
+    func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        openLinks(contexts)
+    }
+
+    /// Links on the app's own scheme, such as the web app's "Open in the app".
+    private func openLinks(_ contexts: Set<UIOpenURLContext>) {
+        for context in contexts {
+            IosAppKt.openAppLink(link: context.url.absoluteString)
+        }
     }
 }

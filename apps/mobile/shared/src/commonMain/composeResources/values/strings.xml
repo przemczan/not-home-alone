@@ -355,6 +355,11 @@
   <string name="accounts_join_intro_with_sso">You're joining as a %1$s. Choose your username and your name, then a passkey or a password, or join with a provider below.</string>
   <string name="accounts_join_invalid_body">It may have been used already, revoked, or it has expired. Ask whoever gave it to you for a new one.</string>
   <string name="accounts_join_invalid_title">This invitation doesn't work</string>
+  <string name="accounts_join_joined_continue_in_browser">Continue in the browser</string>
+  <string name="accounts_join_joined_intro">Use NotHomeAlone in the app on this phone. It opens with your server's address filled in.</string>
+  <string name="accounts_join_joined_no_app">Nothing happens? Then the app isn't on this phone. NotHomeAlone works in the browser too.</string>
+  <string name="accounts_join_joined_open_in_app">Open in the app</string>
+  <string name="accounts_join_joined_title">You've joined the family</string>
   <string name="accounts_join_no_link_body">To join, open the invitation link you were given.</string>
   <string name="accounts_join_no_link_title">Open your invitation</string>
   <string name="accounts_join_other_ways">Other ways to join</string>
@@ -5764,6 +5769,7 @@
   <string name="mobile_sign_in_server_errors_not_not_home_alone">%1$s isn't a NotHomeAlone server.</string>
   <string name="mobile_sign_in_server_errors_unreachable">This server doesn't answer. Check the address and your connection.</string>
   <string name="mobile_sign_in_server_errors_untrusted_certificate">This phone doesn't trust the server's certificate.</string>
+  <string name="mobile_sign_in_server_from_link">From the link you opened. Continue if this is your family's server.</string>
   <string name="mobile_sign_in_server_hint">Ask whoever set up NotHomeAlone for your family.</string>
   <string name="mobile_sign_in_server_label">Server address</string>
   <string name="mobile_sign_in_server_status">The address you open in a browser</string>
@@ -5773,7 +5779,7 @@
   <string name="mobile_sign_in_start_intro">Sign in with what you already use. Your browser can also use a saved password.</string>
   <string name="mobile_sign_in_start_no_google_account_text">Add one in the phone's settings, or sign in another way.</string>
   <string name="mobile_sign_in_start_no_google_account_title">No Google account on this phone</string>
-  <string name="mobile_sign_in_start_open_browser">Sign in in your browser</string>
+  <string name="mobile_sign_in_start_open_browser">Continue in your browser</string>
   <string name="mobile_sign_in_start_passkey">Sign in with a passkey</string>
   <string name="mobile_sign_in_start_passkey_hand_off_continue">Continue in browser</string>
   <string name="mobile_sign_in_start_passkey_hand_off_text">Your passkey couldn't be used in the app. Sign-in continues in your browser.</string>
@@ -5783,7 +5789,8 @@
   <string name="mobile_sign_in_start_tap_to_change">Tap to change it</string>
   <string name="mobile_sign_in_start_title">Sign in</string>
   <string name="mobile_sign_in_start_use_password">Use a password in the browser</string>
-  <string name="mobile_sign_in_start_welcome">Welcome back</string>
+  <string name="mobile_sign_in_start_welcome">Welcome</string>
+  <string name="mobile_sign_in_start_welcome_back">Welcome back</string>
   <string name="mobile_states_ask_admin">Ask an admin if you need it.</string>
   <string name="mobile_states_ask_named">Ask %1$s if you need it.</string>
   <string name="mobile_states_ask_parent">Ask a Parent if you need it.</string>

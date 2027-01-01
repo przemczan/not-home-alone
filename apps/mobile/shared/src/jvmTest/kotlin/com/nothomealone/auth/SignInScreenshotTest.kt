@@ -28,6 +28,9 @@ class SignInScreenshotTest {
             "1.1-server-address" to {
                 ServerAddressContent(ServerAddressUiState(typed = "home.nowak.family"), onAddressChange = {}, onContinue = {})
             },
+            "1.1-server-address-from-a-link" to {
+                ServerAddressContent(ServerAddressUiState("home.nowak.family", fromLink = true), onAddressChange = {}, onContinue = {})
+            },
             "1.2-server-address-error" to {
                 ServerAddressContent(
                     ServerAddressUiState(
@@ -50,6 +53,7 @@ class SignInScreenshotTest {
                 )
             },
             "1.3-sign-in" to { signIn(SignInStep.Ready) },
+            "1.3-sign-in-first-time" to { signIn(SignInStep.Ready, hasSignedIn = false) },
             "1.3-sign-in-google" to { signIn(SignInStep.Ready, googleAccountSignIn = true) },
             "1.3-sign-in-passkey" to { signIn(SignInStep.Ready, passkeySignIn = true, googleAccountSignIn = true) },
             "1.3-sign-in-passkey-text-200" to { signIn(SignInStep.Ready, passkeySignIn = true, googleAccountSignIn = true) },
@@ -77,6 +81,7 @@ class SignInScreenshotTest {
         googleAccountSignIn: Boolean = false,
         notice: SignInNotice? = null,
         passkeyHandOff: Boolean = false,
+        hasSignedIn: Boolean = true,
     ) {
         SignInContent(
             state =
@@ -89,6 +94,7 @@ class SignInScreenshotTest {
                     googleAccountSignIn = googleAccountSignIn,
                     notice = notice,
                     passkeyHandOff = passkeyHandOff,
+                    hasSignedIn = hasSignedIn,
                 ),
             actions = SignInActions(),
         )

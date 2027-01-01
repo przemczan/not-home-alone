@@ -101,6 +101,8 @@ class MainActivity : ComponentActivity() {
 
     private fun deliverAppLink(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
+        // Opened again from Recents: Android repeats the intent that first opened the app, whose link was handled then.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val link = intent.dataString ?: return
         get<AppLinkInbox>(AppLinkInbox::class.java).deliver(link)
     }

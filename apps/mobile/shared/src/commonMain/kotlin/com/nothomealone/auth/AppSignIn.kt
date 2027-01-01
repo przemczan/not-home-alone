@@ -34,6 +34,15 @@ sealed interface SignInReturn {
 }
 
 /**
+ * Whether this is the app's link at [path], on the scheme of its [signInLink]. The manifest matches the scheme only,
+ * as Android ignores paths without a host, so the path is checked here.
+ */
+internal fun Url.isAppLink(
+    signInLink: Url,
+    path: String = signInLink.encodedPath,
+): Boolean = protocol == signInLink.protocol && host == signInLink.host && encodedPath == path
+
+/**
  * The browser side of the app's sign-in (accounts-and-access 0016): the page the app opens, and the code
  * the server sends back to [redirectUri], the link on the app's own scheme (mobile-app 0023).
  */
@@ -59,14 +68,8 @@ class AppSignIn(
         return StartedSignIn(PendingSignIn(server.host, pkce.verifier, state), url)
     }
 
-    /**
-     * Whether [uri] is the app link, as opposed to any other link the app is opened with. The manifest
-     * matches the scheme only, as Android ignores paths without a host, so the path is checked here.
-     */
-    fun isReturn(uri: String): Boolean {
-        val url = runCatching { Url(uri) }.getOrNull() ?: return false
-        return url.protocol == redirect.protocol && url.host == redirect.host && url.encodedPath == redirect.encodedPath
-    }
+    /** Whether [uri] is the sign-in's return, as opposed to any other link the app is opened with. */
+    fun isReturn(uri: String): Boolean = runCatching { Url(uri) }.getOrNull()?.isAppLink(redirect) == true
 
     fun readReturn(
         uri: String,

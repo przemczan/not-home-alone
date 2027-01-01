@@ -62,6 +62,7 @@ export {
   APP_SIGN_IN_STATE_MAX_LENGTH,
   appPasskeyRequestOptionsSchema,
   appSessionSchema,
+  appServerAddressLink,
   appSignInCodeChallengeMethods,
   appSignInCodeChallengeMethodSchema,
   appSignInCodeChallengeSchema,

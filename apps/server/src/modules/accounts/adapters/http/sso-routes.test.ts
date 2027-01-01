@@ -1625,7 +1625,7 @@ describe("joining with SSO", () => {
       },
     );
 
-    expectRedirect(response, "/");
+    expectRedirect(response, "/join?joined=true");
     const session = sessionTokenOf(response);
     if (session === undefined) throw new Error("No session cookie");
     const cookie = sessionCookieHeader(session);

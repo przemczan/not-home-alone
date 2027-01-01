@@ -136,7 +136,7 @@ class LockedAppTest {
             waitFor(hasText("Sign out on this phone?"))
             clickOnUiThread(signOut)
 
-            waitFor(hasText("Sign in in your browser") and hasRole(Role.Button))
+            waitFor(hasText("Continue in your browser") and hasRole(Role.Button))
             waitUntil(timeoutMillis = 5_000) {
                 !koin
                     .get<AppLock>()

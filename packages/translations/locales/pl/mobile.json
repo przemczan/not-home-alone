@@ -301,6 +301,7 @@
       "status": "Adres, który otwierasz w przeglądarce",
       "label": "Adres serwera",
       "hint": "Zapytaj osobę, która uruchomiła NotHomeAlone dla Twojej rodziny.",
+      "fromLink": "Z otwartego linku. Przejdź dalej, jeśli to serwer Twojej rodziny.",
       "continue": "Dalej",
       "checking": "Szukanie serwera",
       "checkingField": "To potrwa kilka sekund",
@@ -313,7 +314,8 @@
     },
     "start": {
       "title": "Zaloguj się",
-      "welcome": "Witaj ponownie",
+      "welcome": "Witaj",
+      "welcomeBack": "Witaj ponownie",
       "intro": "Zaloguj się tak jak zwykle. W przeglądarce możesz też użyć zapisanego hasła.",
       "tapToChange": "Dotknij, aby zmienić",
       "continueWithGoogle": "Zaloguj się przez Google",

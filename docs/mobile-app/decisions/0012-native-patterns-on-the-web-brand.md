@@ -38,7 +38,7 @@ it into a different product.
     notification permission dialog.
 - **One accent action per flow.** The ink primary is the everyday button and
   the floating action button. The accent fill is kept for the step that
-  matters in a flow: "Sign in in your browser", sent messages, the active
+  matters in a flow: "Continue in your browser", sent messages, the active
   tab's pill, today in the calendar.
 - **Our own drawing, not Material's:** a pressed state is a flat tint
   (`control-press`), not a ripple. Shapes are the token radii. Elevation is the

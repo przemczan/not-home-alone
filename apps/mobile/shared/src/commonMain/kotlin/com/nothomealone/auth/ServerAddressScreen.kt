@@ -23,6 +23,7 @@ import com.nothomealone.resources.mobile_sign_in_server_errors_needs_https
 import com.nothomealone.resources.mobile_sign_in_server_errors_not_not_home_alone
 import com.nothomealone.resources.mobile_sign_in_server_errors_unreachable
 import com.nothomealone.resources.mobile_sign_in_server_errors_untrusted_certificate
+import com.nothomealone.resources.mobile_sign_in_server_from_link
 import com.nothomealone.resources.mobile_sign_in_server_hint
 import com.nothomealone.resources.mobile_sign_in_server_label
 import com.nothomealone.resources.mobile_sign_in_server_status
@@ -126,7 +127,13 @@ private fun AddressField(
         focusOnOpen = true,
         onDone = onContinue,
     )
-    if (state.error == null) ScreenHint(stringResource(Res.string.mobile_sign_in_server_hint))
+    if (state.error == null) {
+        ScreenHint(
+            stringResource(
+                if (state.fromLink) Res.string.mobile_sign_in_server_from_link else Res.string.mobile_sign_in_server_hint,
+            ),
+        )
+    }
 }
 
 /** Each answer of the check in its own words; [address] is what was checked. */

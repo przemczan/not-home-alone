@@ -19,6 +19,7 @@ import coil3.compose.setSingletonImageLoaderFactory
 import com.nothomealone.applock.AppLockHost
 import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.ServerAddress
+import com.nothomealone.auth.ServerAddressLinks
 import com.nothomealone.auth.SessionState
 import com.nothomealone.files.FileTransfers
 import com.nothomealone.files.upload.TusUploadQueue
@@ -92,6 +93,8 @@ private fun AppContent(
             ?.let { versionGate.check(it) }
         checkedAtStart = true
     }
+    val serverAddressLinks = koinInject<ServerAddressLinks>()
+    LaunchedEffect(Unit) { serverAddressLinks.follow() }
     val liveUpdatesClient = koinInject<LiveUpdatesClient>()
     // For the app's life: it opens the socket only while signed in, in the foreground and online.
     LaunchedEffect(Unit) { liveUpdatesClient.run() }

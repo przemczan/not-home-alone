@@ -57,6 +57,8 @@ import type { SsoProviders } from "./sso-providers.ts";
 const SIGN_IN_PAGE = "/sign-in";
 const SIGN_IN_METHODS_PAGE = "/account/sign-in-methods";
 const JOIN_PAGE = "/join";
+/** The join page once the member is made, which offers the mobile app before going home. */
+const JOINED_PAGE = `${JOIN_PAGE}?joined=true`;
 const HOME_PAGE = "/";
 
 /** A flow started: the provider's page to go to, and the token the flow's cookie holds. */
@@ -527,7 +529,7 @@ export class CompleteSsoFlow {
         return starter.start(member, { sharedDevice: false, origin });
       });
       membersChanged.membersChanged(flow.familyId);
-      return { location: HOME_PAGE, signedIn };
+      return { location: JOINED_PAGE, signedIn };
     } catch (error) {
       if (error instanceof UsernameTaken) return joinFailed("username-taken");
       if (error instanceof InvitationInvalid) return joinFailed("invitation-invalid");

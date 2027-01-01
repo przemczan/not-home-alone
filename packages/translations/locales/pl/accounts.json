@@ -551,6 +551,13 @@
     "sso": {
       "already-linked": "To konto jest już połączone z kimś z rodziny. Dołącz przez inne albo ustaw hasło.",
       "sso-failed": "Nie udało się dołączyć przez dostawcę. Spróbuj ponownie."
+    },
+    "joined": {
+      "title": "Jesteś już w rodzinie",
+      "intro": "Korzystaj z NotHomeAlone w aplikacji na tym telefonie. Otworzy się z wpisanym adresem Twojego serwera.",
+      "openInApp": "Otwórz w aplikacji",
+      "noApp": "Nic się nie dzieje? To znaczy, że na tym telefonie nie ma aplikacji. NotHomeAlone działa też w przeglądarce.",
+      "continueInBrowser": "Kontynuuj w przeglądarce"
     }
   },
   "newPassword": {

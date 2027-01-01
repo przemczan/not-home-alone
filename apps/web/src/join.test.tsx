@@ -1,10 +1,13 @@
 import { problemTypes } from "@nothomealone/contracts";
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { appNavigation } from "./api/app-sign-in.ts";
+import { appLink, appLinkTo } from "./shell/app-link.ts";
 import { problem, renderApp, signedInAs, signedOut, stubApi } from "./test-app.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   window.history.replaceState(null, "", "/");
 });
 
@@ -97,5 +100,50 @@ describe("joining by an invitation", () => {
     renderApp("/join");
 
     expect(await screen.findByRole("heading", { name: "Open your invitation" })).toBeVisible();
+  });
+});
+
+describe("once joined, on a phone", () => {
+  const link = "com.notnullsoft.nothomealone:/server-address?address=home.nowak.family";
+
+  it("offers the app with the server's address, and the browser without it", async () => {
+    vi.spyOn(appLink, "toThisServer").mockReturnValue(link);
+    const assign = vi.spyOn(appNavigation, "assign").mockReturnValue(undefined);
+    stubApi({ "GET /api/v1/session": () => signedInAs() });
+    // Where joining leads, and the server after joining with a provider.
+    const { user, router } = renderApp("/join?joined=true");
+
+    await user.click(await screen.findByRole("button", { name: "Open in the app" }));
+    expect(assign).toHaveBeenCalledWith(link);
+
+    await user.click(screen.getByRole("button", { name: "Continue in the browser" }));
+    await vi.waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
+  });
+
+  it("asks for the invitation when nobody is signed in", async () => {
+    vi.spyOn(appLink, "toThisServer").mockReturnValue(link);
+    stubApi({ "GET /api/v1/session": () => signedOut() });
+    renderApp("/join?joined=true");
+
+    expect(await screen.findByRole("heading", { name: "Open your invitation" })).toBeVisible();
+  });
+});
+
+describe("the link to the app", () => {
+  const android = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/143.0";
+  const iPhone = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15";
+  const desktop = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0";
+  const link = "com.notnullsoft.nothomealone:/server-address?address=home.nowak.family%3A8443";
+
+  it.each([
+    ["an Android phone", android, "https:", link],
+    ["an iPhone", iPhone, "https:", link],
+    ["a computer", desktop, "https:", undefined],
+    ["a phone over http, which the app refuses", android, "http:", undefined],
+  ])("on %s", (_where, userAgent, protocol, expected) => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+    expect(appLinkTo({ protocol, host: "home.nowak.family:8443" })).toBe(expected);
   });
 });

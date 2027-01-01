@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   androidApps,
+  appServerAddressLink,
   appSignInRedirectUris,
   publisherGoogleServerClientId,
   trustedAndroidApps,
@@ -71,6 +72,25 @@ describe("the app's sign-in link", () => {
 
     const link = new URL(gradleProperty("nha.appSignInRedirectUri") ?? "");
     expect(manifest).not.toContain(link.protocol);
+  });
+});
+
+describe("the app's server address link", () => {
+  const signInLink = new URL(gradleProperty("nha.appSignInRedirectUri") ?? "");
+
+  // The app's AppTest opens the app with the same link.
+  it("is on the sign-in link's scheme, with the address as the app reads it", () => {
+    expect(appServerAddressLink("home.nowak.family:8443")).toBe(
+      `${signInLink.protocol}/server-address?address=home.nowak.family%3A8443`,
+    );
+  });
+
+  it("opens the iPhone app, which registers the scheme", () => {
+    const infoPlist = readFileSync(new URL("iosApp/Configuration/Info.plist", mobile), "utf8");
+    const schemes = /<key>CFBundleURLSchemes<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(
+      infoPlist,
+    )?.[1];
+    expect(schemes?.trim()).toBe(`<string>${signInLink.protocol.slice(0, -1)}</string>`);
   });
 });
 

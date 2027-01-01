@@ -60,9 +60,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!--
-                The sign-in code's return, on the app's own scheme, which needs no domain to verify.
+                The sign-in code's return and the server address link, on the app's own scheme, which
+                needs no domain to verify.
                 The scheme comes from the nha.appSignInRedirectUri Gradle property only; Android
-                ignores paths without a host, so AppSignIn checks the path (docs/mobile-app/decisions/0023).
+                ignores paths without a host, so AppSignIn and ServerAddressLinks
+                check the path (docs/mobile-app/decisions/0023).
             -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

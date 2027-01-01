@@ -75,6 +75,8 @@ data class SignInUiState(
      * which opens once they continue ([SignInViewModel.onContinueInBrowser]).
      */
     val passkeyHandOff: Boolean = false,
+    /** Whether someone has signed in on this phone before, whom the screen welcomes back. */
+    val hasSignedIn: Boolean = false,
 )
 
 /**
@@ -109,14 +111,14 @@ class SignInViewModel(
     /** Null once the session has no server to sign in to, as the app then shows the address screen instead. */
     val uiState: StateFlow<SignInUiState?> =
         combine(
-            authRepository.session,
+            combine(authRepository.session, authRepository.hasSignedIn, ::Pair),
             versionGate.meta,
             combine(step, work, ::Pair),
             combine(authRepository.offersPasskeySignIn, googleAccountSignIn, ::Pair),
             combine(notice, passkeyHandOff, ::Pair),
-        ) { session, meta, (step, work), (passkey, google), (notice, handOff) ->
+        ) { (session, hasSignedIn), meta, (step, work), (passkey, google), (notice, handOff) ->
             (session as? SessionState.SignedOut)?.let {
-                SignInUiState(it.server, meta?.release, step, work, passkey, google, notice, handOff)
+                SignInUiState(it.server, meta?.release, step, work, passkey, google, notice, handOff, hasSignedIn)
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -124,7 +126,7 @@ class SignInViewModel(
         viewModelScope.launch { appLinkInbox.links.collect(::onAppLink) }
     }
 
-    /** "Sign in in your browser" and "Try again": a new PKCE pair and `state` each time. */
+    /** "Continue in your browser" and "Try again": a new PKCE pair and `state` each time. */
     fun onSignIn() {
         val server = signedOutServer() ?: return
         notice.value = null

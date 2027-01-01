@@ -3,11 +3,13 @@ package com.nothomealone
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import com.nothomealone.applock.AppLockWindow
+import com.nothomealone.auth.AppLinkInbox
 import com.nothomealone.di.initKoin
 import com.nothomealone.location.phone.SharingAfterWakeUps
 import com.nothomealone.notifications.push.startPush
 import com.nothomealone.platform.AppViewController
 import com.nothomealone.platform.iosAppInfo
+import org.koin.mp.KoinPlatform
 import platform.UIKit.UIViewController
 import kotlin.experimental.ExperimentalNativeApi
 
@@ -21,6 +23,9 @@ fun startApp() {
     koin.get<AppLockWindow>().follow()
     koin.get<SharingAfterWakeUps>().follow()
 }
+
+/** Hands the app a [link] on its own scheme that iOS opened it with. */
+fun openAppLink(link: String) = KoinPlatform.getKoin().get<AppLinkInbox>().deliver(link)
 
 /** The root of the app's window, with every screen; iosApp shows it. */
 @OptIn(ExperimentalNativeApi::class)

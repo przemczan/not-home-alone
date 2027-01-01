@@ -34,6 +34,9 @@ to need nothing from the publisher's website.
   `MainActivity` stays `singleTask`: the Custom Tab sits on top of it in the
   app's task, so the link closes the tab and reaches the same activity
   through `onNewIntent`, with the pending sign-in it saved.
+- **Another link on the scheme:** `/server-address` fills the server's address
+  in ([0016](0016-sign-in-from-the-server-address.md)). The same filter takes it,
+  and `ServerAddressLinks` checks its path.
 - **One source:** `appSignInRedirectUris` in
   `packages/contracts/src/app-sign-in.ts`, matched exactly by the server. In
   the app, `nha.appSignInRedirectUri` in `apps/mobile/gradle.properties` feeds

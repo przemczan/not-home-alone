@@ -11,7 +11,7 @@ final class UnlockingTheAppTests: XCTestCase {
         let robot = AppRobot(self)
         try await server.endBrowserSessions()
         try robot.startSignedOut(at: family.server)
-        try robot.tap(containing: "Sign in in your browser")
+        try robot.tap(containing: "Continue in your browser")
         try await robot.signInInBrowser(username: family.username, password: family.password)
         await AppLockJourney(server: server, robot: robot).run()
 

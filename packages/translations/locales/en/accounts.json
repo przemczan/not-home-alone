@@ -539,6 +539,13 @@
     "sso": {
       "already-linked": "That account is already linked to a member. Join with another one, or set a password.",
       "sso-failed": "Joining with the provider didn't work. Try again."
+    },
+    "joined": {
+      "title": "You've joined the family",
+      "intro": "Use NotHomeAlone in the app on this phone. It opens with your server's address filled in.",
+      "openInApp": "Open in the app",
+      "noApp": "Nothing happens? Then the app isn't on this phone. NotHomeAlone works in the browser too.",
+      "continueInBrowser": "Continue in the browser"
     }
   },
   "newPassword": {

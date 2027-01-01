@@ -256,7 +256,7 @@ struct AppRobot {
     /// a server, one that signed out, or one still signed in.
     func startSignedOut(at server: String) throws {
         start()
-        let signIn = "Sign in in your browser"
+        let signIn = "Continue in your browser"
         let begins = NSPredicate(format: "label CONTAINS %@ OR label IN %@", signIn, ["Server address", "More"])
         _ = try shown(app.descendants(matching: .any).matching(begins).firstMatch, "The app's first screen")
         if isShown("More") {
@@ -277,7 +277,7 @@ struct AppRobot {
         try find("Sign out on this phone?")
         keepScreenshot("sign-out-question")
         try tap("Sign out")
-        try find(containing: "Sign in in your browser")
+        try find(containing: "Continue in your browser")
     }
 
     /// Signs in on the server's page in the system's browser sheet, up to the app being signed in. `code` answers the

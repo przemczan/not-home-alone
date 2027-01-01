@@ -78,7 +78,7 @@ class ShareSignInTest {
             inbox.deliver(share)
             setContent { App() }
 
-            waitFor(hasText("Sign in in your browser") and hasRole(Role.Button))
+            waitFor(hasText("Continue in your browser") and hasRole(Role.Button))
             assertEquals(share, inbox.pending.value)
 
             val auth = koin.get<AuthRepository>()

@@ -51,6 +51,7 @@ import com.nothomealone.resources.mobile_sign_in_start_tap_to_change
 import com.nothomealone.resources.mobile_sign_in_start_title
 import com.nothomealone.resources.mobile_sign_in_start_use_password
 import com.nothomealone.resources.mobile_sign_in_start_welcome
+import com.nothomealone.resources.mobile_sign_in_start_welcome_back
 import com.nothomealone.resources.mobile_states_try_again
 import com.nothomealone.ui.components.CalloutRow
 import com.nothomealone.ui.components.Dock
@@ -240,7 +241,10 @@ private fun Welcome(
 ) {
     state.notice?.let { NoticeRow(it) }
     EmptyMessage(
-        title = stringResource(Res.string.mobile_sign_in_start_welcome),
+        title =
+            stringResource(
+                if (state.hasSignedIn) Res.string.mobile_sign_in_start_welcome_back else Res.string.mobile_sign_in_start_welcome,
+            ),
         text = stringResource(Res.string.mobile_sign_in_start_intro),
         roomAbove = NhaSpacing.space10,
     ) { LogoMark() }

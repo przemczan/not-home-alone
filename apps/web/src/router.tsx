@@ -31,7 +31,7 @@ import { SignInHistoryPage } from "./surfaces/account/sign-in-history-page.tsx";
 import { SignInMethodsPage } from "./surfaces/account/sign-in-methods/sign-in-methods-page.tsx";
 import { ConfirmEmailPage } from "./surfaces/confirm-email/confirm-email-page.tsx";
 import { HomePage } from "./surfaces/home/home-page.tsx";
-import { JoinPage } from "./surfaces/join/join-page.tsx";
+import { JoinPage, validateJoinSearch } from "./surfaces/join/join-page.tsx";
 import { MemberPage } from "./surfaces/members/member-page.tsx";
 import { MembersPage } from "./surfaces/members/members-page.tsx";
 import { validateTabSearch } from "./surfaces/members/paths.ts";
@@ -80,6 +80,7 @@ function createRouteTree(
   const joinRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/join",
+    validateSearch: validateJoinSearch,
     component: JoinPage,
   });
   const confirmEmailRoute = createRoute({

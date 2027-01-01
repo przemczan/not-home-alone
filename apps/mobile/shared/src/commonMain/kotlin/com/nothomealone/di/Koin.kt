@@ -9,6 +9,7 @@ import com.nothomealone.auth.AuthRepository
 import com.nothomealone.auth.BearerTokenStore
 import com.nothomealone.auth.MetaCheck
 import com.nothomealone.auth.QueuedChangesCounter
+import com.nothomealone.auth.ServerAddressLinks
 import com.nothomealone.auth.ServerAddressViewModel
 import com.nothomealone.auth.SessionEnded
 import com.nothomealone.auth.SessionState
@@ -144,6 +145,7 @@ val appModule: Module =
                 nativePasskeys = get(),
             )
         } bind SessionEnded::class
+        single { ServerAddressLinks(get<AppInfo>().appSignInRedirectUri, get(), get(), get()) }
         single { SignedInApi(get(), get<AuthRepository>().session) }
         single<MembersRepository> { ApiMembersRepository(get(), get(), get<AuthRepository>().session) }
         single<LiveTransport> { KtorLiveTransport(get()) }
@@ -164,7 +166,7 @@ val appModule: Module =
                 eventStream = get(),
             )
         }
-        viewModel { ServerAddressViewModel(get(), get()) }
+        viewModel { ServerAddressViewModel(get(), get(), get()) }
         viewModel { SignInViewModel(get(), get(), get(), get(), get(), get()) }
     }
 

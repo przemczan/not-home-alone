@@ -22,6 +22,15 @@ export const appSignInRedirectUris: readonly string[] = [
   "com.notnullsoft.nothomealone:/app-sign-in",
 ];
 
+/**
+ * The app's link that opens it with the family server's address filled in, for the app's user to
+ * confirm (docs/mobile-app/decisions/0016-sign-in-from-the-server-address.md). It is on the scheme
+ * of `appSignInRedirectUris`. `host` is the server's host, with its port when that isn't 443.
+ */
+export function appServerAddressLink(host: string): string {
+  return `com.notnullsoft.nothomealone:/server-address?address=${encodeURIComponent(host)}`;
+}
+
 /** Which of the app's builds an Android app is: one Play, F-Droid and GitHub share, or debug. */
 export type AndroidAppBuild = "release" | "debug";
 

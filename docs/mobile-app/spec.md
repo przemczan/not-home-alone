@@ -62,7 +62,8 @@ and behaves.
   Play build can also sign in with the phone's Google account
   ([accounts 0026](../accounts-and-access/decisions/0026-phone-google-account-sign-in.md)),
   and both builds with a passkey where the server trusts the app (see
-  Passkeys in the app below).
+  Passkeys in the app below). "Open in the app" on the web's join page opens the
+  address screen with the address filled in, and the app waits for Continue.
 - Signing in gives a bearer token, kept in the `SecureStore`
   ([architecture 0007](../architecture/decisions/0007-mobile-app-authentication.md)).
 

@@ -53,9 +53,17 @@ class VersionGate(
     private var lastServer: ServerAddress? = null
     private var lastCheck: TimeMark? = null
 
-    /** Checks [server] now; a version mismatch opens the prompt, anything else closes it. */
+    /** How often [forget] was called, so a check under way then knows its answer no longer applies. */
+    private var timesForgotten = 0
+
+    /**
+     * Checks [server] now; a version mismatch opens the prompt, anything else closes it. An answer that comes after
+     * [forget] is returned but not kept, as the member is choosing another server by then.
+     */
     suspend fun check(server: ServerAddress): MetaVerdict {
+        val forgottenBefore = timesForgotten
         val verdict = metaCheck.check(server)
+        if (timesForgotten != forgottenBefore) return verdict
         lastServer = server
         lastCheck = timeSource.markNow()
         when (verdict) {
@@ -97,6 +105,7 @@ class VersionGate(
 
     /** Another server is being chosen: what was known of this one no longer applies. */
     fun forget() {
+        timesForgotten++
         currentPrompt.value = null
         lastMeta.value = null
         lastServer = null

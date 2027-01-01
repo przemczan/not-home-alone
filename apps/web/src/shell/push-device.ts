@@ -5,6 +5,7 @@
  */
 import { pushSubscriptionSchema } from "@nothomealone/contracts";
 import { deletePushSubscription, getWebPush, putPushSubscription } from "../api/web-push.ts";
+import { isIos } from "./phone-browser.ts";
 import { serviceWorkerRegistration } from "./service-worker.ts";
 
 /**
@@ -15,12 +16,6 @@ import { serviceWorkerRegistration } from "./service-worker.ts";
  * - `granted`: the member allowed notifications.
  */
 export type PushSupport = "unsupported" | "ios-needs-install" | "denied" | "prompt" | "granted";
-
-/** iOS and iPadOS, which shows itself as a Mac with a touch screen. */
-function isIos(): boolean {
-  const { userAgent, maxTouchPoints } = navigator;
-  return /iPad|iPhone|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-}
 
 function isStandalone(): boolean {
   return (

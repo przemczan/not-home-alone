@@ -40,6 +40,6 @@ final class UsingEveryModuleTests: XCTestCase {
         for missing in ["Sign in with a passkey", "Continue with Google"] {
             XCTAssertFalse(robot.isShown(missing), "The app offers “\(missing)”, which only the server's page can do")
         }
-        try robot.tap(containing: "Sign in in your browser")
+        try robot.tap(containing: "Continue in your browser")
     }
 }

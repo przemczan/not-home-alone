@@ -4,7 +4,7 @@ The iPhone app signs in through the system's browser sheet and keeps the
 session's token in the Keychain. UI tests prove it in the Simulator, against a
 NotHomeAlone server started in the same run.
 
-- **Status:** agreed, 2026-12-24, in [Sign-in, secure storage and live updates on iOS](/tasks/d43868eb-5076-4506-8e00-7805ef844289).
+- **Status:** amended in [Joining from an invitation opens the mobile app with the server address filled in](/tasks/dcc7d069-3240-4007-a108-a21c9dc5914e), 2027-01-01: the scheme is registered, for the link that fills the server's address in. Agreed, 2026-12-24, in [Sign-in, secure storage and live updates on iOS](/tasks/d43868eb-5076-4506-8e00-7805ef844289).
 
 ## Context
 
@@ -19,7 +19,9 @@ cleared ([0006](0006-secure-storage-cache-offline.md)).
 ## Decision
 
 - **Sign-in** opens in `ASWebAuthenticationSession`, which hands the return
-  link straight to the app, so the scheme isn't registered in `Info.plist`.
+  link straight to the app, so it needs no scheme in `Info.plist`. The scheme
+  is registered there for the server address link
+  ([0016](0016-sign-in-from-the-server-address.md)), which Safari opens.
   The sheet isn't ephemeral: it shares Safari's cookies, as the Custom Tab
   shares the browser's. Passkeys work in it as in Safari, so the app offers
   none of its own, even when the server trusts its passkeys
