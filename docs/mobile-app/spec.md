@@ -68,11 +68,11 @@ and behaves.
 
 ### App lock
 
-Designed in [0043](decisions/0043-app-lock.md) and built on Android. The iPhone app
-doesn't offer it yet.
+Designed in [0043](decisions/0043-app-lock.md), on Android and on the iPhone.
 
 - A member can lock the app on their phone, in Settings › This phone. It then
-  asks for what unlocks the phone: a fingerprint, a face or the screen lock.
+  asks for what unlocks the phone: a fingerprint, a face or the screen lock, which
+  on an iPhone is Touch ID, Face ID or the passcode.
 - It asks each time the app is opened from closed, and after it was away for the
   time the member chose: at once, 1 minute (the default), 5 or 15 minutes. The
   camera or a picker the app opened may take up to 1 minute.

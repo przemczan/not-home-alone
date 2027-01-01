@@ -63,7 +63,8 @@ released app. The rest is in
 without a Mac. The rest is built by the **iOS app** workflow
 (`.github/workflows/ios-app.yml`), which starts the app in the Simulator, runs
 its UI tests against a server started in the same run, and keeps the app, the
-screenshots and the logs as the run's artifact.
+screenshots and the logs as the run's artifact. Started by hand with
+`-f only_test=UnlockingTheAppTests`, it runs that class alone.
 
 On a Mac with Xcode 26.4 and JDK 21, open `iosApp/NotHomeAlone.xcodeproj` and
 run it on an iPhone Simulator; Xcode runs Gradle for the shared code. For a

@@ -94,7 +94,8 @@ object ShoppingStates {
                 category = category,
                 note = note,
                 addedBy = addedBy,
-                addedAt = Instant.parse("2026-12-15T18:00:00Z"),
+                // In a year gone by, as an archived list's day above.
+                addedAt = Instant.parse("2025-12-15T18:00:00Z"),
                 boughtBy = if (bought) "m2" else null,
                 boughtAt = if (bought) Instant.parse("2026-12-16T08:14:00Z") else null,
                 madeThrough = madeThrough,

@@ -133,7 +133,7 @@ The logo is "Not alone": a roof over two dots, a grown-up and a child, in `indic
     `nothomealone-icon-dark.svg`: copies of `docs/design-system/logo/`, byte for byte; the full logos have the name as
     outlines, so they need no font.
   - `logo-mark-light.svg`, `logo-mark-dark.svg`, `logo-full-light.svg`, `logo-full-dark.svg`: the earlier logo, also
-    copies, kept only for the mobile app's drawables (`pnpm mobile-icons`).
+    copies, kept only for the mobile app's drawables and the iPhone app's `LogoMark` (`pnpm mobile-icons`).
   - `favicon.svg`: the mark, its square switched to the dark `muted` by `prefers-color-scheme` (a tab follows the
     system setting, not the app's theme).
   - `app-icon.svg`: a full-bleed light `muted` square with the roof and dots at 75%, inside the launcher's safe zone;

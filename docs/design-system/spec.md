@@ -626,7 +626,8 @@ One pattern for every form
 - **The mobile app** keeps the earlier logo for now: `logo-mark-light.svg`,
   `logo-mark-dark.svg`, `logo-full-light.svg` and `logo-full-dark.svg`, with
   the name "NotHomeAlone" in one colour and a `#0f0f0e` dark square. Its
-  drawables are made from them; nothing else uses them.
+  drawables are made from them, and the mark an iPhone's app switcher shows
+  while the app lock is on; nothing else uses them.
 - **The web app** draws the logo inline with `<Logo />`, in the files' outlines
   and the tokens' colours (`--nha-muted`, `--nha-indicator`,
   `--nha-foreground`), so it follows the theme picked in the app.

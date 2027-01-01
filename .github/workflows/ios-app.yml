@@ -37,6 +37,11 @@ on:
       - pnpm-workspace.yaml
       - tsconfig.base.json
   workflow_dispatch:
+    inputs:
+      only_test:
+        description: One class or test of the UI tests, such as UnlockingTheAppTests; empty runs them all
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -115,6 +120,8 @@ jobs:
         working-directory: apps/mobile/iosApp
         run: ./start-in-simulator.sh build/derived-data/Build/Products/Debug-iphonesimulator/NotHomeAlone.app build/run
       - name: Run the UI tests against a server
+        env:
+          ONLY_TEST: ${{ inputs.only_test }}
         run: apps/mobile/iosApp/test-in-simulator.sh apps/mobile/iosApp/build/derived-data apps/mobile/iosApp/build/run
       # Only that it links: a build a device accepts is signed with a developer's own certificate.
       - name: Build the app for a device

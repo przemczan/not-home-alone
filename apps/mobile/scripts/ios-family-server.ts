@@ -39,7 +39,7 @@ import path from "node:path";
 import { json } from "node:stream/consumers";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Duplex } from "node:stream";
-import { nextTotpCode } from "../../../e2e/support/totp.ts";
+import { nextTotpCode, totpStep } from "../../../e2e/support/totp.ts";
 import { fillModules } from "./ios-demo-family.ts";
 import {
   type ApiSession,
@@ -57,7 +57,8 @@ import {
 
 const UNTRUSTED_PORT = 8444;
 const CONTROL_PORT = 8473;
-const START_TIMEOUT_MS = 60_000;
+/** A Mac that has just booted a Simulator is slow: a minute was too short on a GitHub runner. */
+const START_TIMEOUT_MS = 180_000;
 /** Longer than a test's pauses: Node's 5 seconds can close a connection just as a browser sends a form on it. */
 const IDLE_CONNECTION_TIMEOUT_MS = 120_000;
 const LIST_NAME = "Weekly shop";
@@ -476,7 +477,10 @@ async function startControl({
   let lastCode: Promise<unknown> = Promise.resolve();
   const adminCode = async (): Promise<string> => {
     const next = lastCode.then(async () => {
-      const { code, step } = await nextTotpCode(adminTotp.setupKey, adminTotp.lastUsedStep);
+      // The step after the current one, which the server takes for the longest, 60 seconds or more: a slow Simulator
+      // can need 40 to type the digits.
+      const after = Math.max(adminTotp.lastUsedStep, totpStep());
+      const { code, step } = await nextTotpCode(adminTotp.setupKey, after);
       adminTotp.lastUsedStep = step;
       return code;
     });

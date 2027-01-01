@@ -1,5 +1,6 @@
 package com.nothomealone.files.upload
 
+import com.nothomealone.applock.AppTrips
 import com.nothomealone.files.CameraAnswer
 import com.nothomealone.platform.SystemSheet
 import com.nothomealone.platform.answerOfSheet
@@ -155,18 +156,19 @@ internal class DocumentsAnswer(
 }
 
 /**
- * Opens the camera for a photo, or a video too [withVideo], asking for the member's permission the first time;
- * [onTaken] gets the app's copy.
+ * Opens the camera for a photo, or a video too [withVideo]. The first time it asks for the member's permission, which is
+ * one of [trips]. [onTaken] gets the app's copy.
  */
 internal fun CoroutineScope.openCamera(
     withVideo: Boolean,
+    trips: AppTrips,
     onTaken: (Path) -> Unit,
 ): CameraAnswer {
     val camera = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
     if (!UIImagePickerController.isSourceTypeAvailable(camera)) return CameraAnswer.None
     val access = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo)
     if (access == AVAuthorizationStatusDenied || access == AVAuthorizationStatusRestricted) return CameraAnswer.NotAllowed
-    launch { if (mayUseCamera()) takeWithCamera(withVideo)?.let(onTaken) }
+    launch { if (trips.during { mayUseCamera() }) takeWithCamera(withVideo)?.let(onTaken) }
     return CameraAnswer.Opened
 }
 

@@ -42,6 +42,9 @@ class AppLock(
     /** Opens the phone's settings, to set a screen lock; null where no app may. */
     val openScreenLockSettings: (() -> Unit)? get() = prompt.openScreenLockSettings
 
+    /** Whether the prompt's title may name the app. */
+    val promptMayNameApp: Boolean get() = prompt.mayNameApp
+
     private var running: Job? = null
     private var asking = false
     private var leftAt = Duration.ZERO

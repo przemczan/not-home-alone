@@ -12,7 +12,8 @@ derived_data=$1
 output=$2
 photos="$here/../../server/test-fixtures/media"
 control=http://127.0.0.1:8473
-seconds_to_start=90
+# Longer than ios-family-server.ts gives the server alone, as it then fills in the family.
+seconds_to_start=300
 
 mkdir -p "$output"
 # An earlier run's results: xcodebuild refuses to write over them.
@@ -38,6 +39,10 @@ device=${SIMULATOR_ID:-$own_device}
 xcrun simctl keychain "$device" add-root-cert "$family/authority.crt"
 # A photo turned by its EXIF and a HEIC, both taken in December 2026, by which the tests know them.
 xcrun simctl addmedia "$device" "$photos/photo-orientation6-gps-icc.jpg" "$photos/photo-gps-icc.heic"
+# An enrolled face, for the app lock; Simulator's menu Features › Face ID sends the same.
+face_enrolled=com.apple.BiometricKit.enrollmentChanged
+xcrun simctl spawn "$device" notifyutil -s "$face_enrolled" 1
+xcrun simctl spawn "$device" notifyutil -p "$face_enrolled"
 
 waited=0
 until curl --fail --silent --output /dev/null "$control/family"; do

@@ -14,10 +14,13 @@ interface UnlockPrompt {
     /** Opens the phone's settings, to set a screen lock; null where no app may, as on an iPhone. */
     val openScreenLockSettings: (() -> Unit)? get() = null
 
+    /** Whether the title it asks under to open the app may name the app, which Apple asks to leave out. */
+    val mayNameApp: Boolean get() = true
+
     /** Asks under [title], and returns once the member unlocked, closed it or failed. */
     suspend fun ask(title: String): UnlockResult
 
-    /** No prompt: iOS until it has its own, and the desktop JVM the tests run on. */
+    /** No prompt, as on the desktop JVM the tests run on. */
     object Unavailable : UnlockPrompt {
         override val isSupported: Boolean = false
 

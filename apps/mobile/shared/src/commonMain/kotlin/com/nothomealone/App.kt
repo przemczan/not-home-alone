@@ -48,26 +48,35 @@ import org.koin.compose.koinInject
  * the shell signed in. A version prompt covers everything while the app and the server share
  * no API version (docs/mobile-app/decisions/0018); its system back calls [onLeaveApp], which closes the app.
  * The app lock covers that too (docs/mobile-app/decisions/0043); its system back calls [onHideApp], which keeps the app in memory.
+ * With [lockHasOwnWindow] the platform draws the lock screen in a window of its own, over this one.
  * [debugTools] adds the screens only the debug build has, such as the component catalogue.
  */
 @Composable
 fun App(
     debugTools: Boolean = false,
+    lockHasOwnWindow: Boolean = false,
     onLeaveApp: () -> Unit = {},
     onHideApp: () -> Unit = {},
 ) {
-    val devicePreferences = koinInject<DevicePreferences>()
     val httpClient = koinInject<HttpClient>()
     // Before any image loads: photos and chat's images need the bearer token.
     setSingletonImageLoaderFactory { context -> appImageLoader(context) { httpClient } }
+    InPhoneLook { AppContent(debugTools, lockHasOwnWindow, onLeaveApp, onHideApp) }
+}
+
+/** [content] in the theme and the language this phone chose; the root of each window of the app needs it. */
+@Composable
+internal fun InPhoneLook(content: @Composable () -> Unit) {
+    val devicePreferences = koinInject<DevicePreferences>()
     val themeMode by devicePreferences.themeMode.collectAsStateWithLifecycle(ThemeMode.Auto)
     SystemFollowsTheme(themeMode)
-    NhaTheme(mode = themeMode) { ProvideAppLanguage { AppContent(debugTools, onLeaveApp, onHideApp) } }
+    NhaTheme(mode = themeMode) { ProvideAppLanguage(content = content) }
 }
 
 @Composable
 private fun AppContent(
     debugTools: Boolean,
+    lockHasOwnWindow: Boolean,
     onLeaveApp: () -> Unit,
     onHideApp: () -> Unit,
 ) {
@@ -101,7 +110,7 @@ private fun AppContent(
     VersionRecheck(server = session.server.takeIf { checkedAtStart }, versionGate = versionGate)
 
     Box(modifier = Modifier.fillMaxSize().background(NhaTheme.colors.background)) {
-        AppLockHost(session = session, onHideApp = onHideApp) {
+        AppLockHost(session = session, onHideApp = onHideApp, hasOwnWindow = lockHasOwnWindow) {
             // Starting: the background only, for the moment the kept session takes to read.
             if (session != SessionState.Starting) {
                 // Under a version prompt the screens stay, so nothing is lost, but can't be reached.

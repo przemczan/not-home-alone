@@ -43,6 +43,12 @@ The first three, the map and the location last passed together in
 [one run](https://github.com/przemczan/not-home-alone/actions/runs/52171575798) on 2026-12-27. No test sends a check-in from
 the iPhone.
 
+The app lock ([0043](decisions/0043-app-lock.md)) has a UI test too,
+`UnlockingTheAppTests`. It switches the lock on, tries a face that doesn't match
+and one that does, comes back to an open sheet of iOS's own, and keeps a
+screenshot of the app switcher. It last passed in
+[a run](https://github.com/przemczan/not-home-alone/actions/runs/53152037070) on 2027-01-01.
+
 ## What the app doesn't do on iOS
 
 - **Push notifications.** Settings › Notifications says "Not available on iOS
@@ -69,6 +75,10 @@ The Simulator can't tell:
 - location in daily life: battery use, following real movement, waking after a
   rest and after a restart
   ([0038](decisions/0038-sharing-this-phones-location-on-ios.md#limits))
+- the app lock with a real sensor: the Simulator only imitates one, and never
+  asked whether the app may use Face ID. So that question, Touch ID, the passcode
+  after a face that fails, and how fast the cover hides the app
+  ([what to try](#the-app-lock))
 - a passkey, or an account from another provider, in the browser sheet
 - a server reached from outside the home, and a change of network on the way
 - speed and smoothness: the Simulator runs on the Mac's own processor
@@ -173,6 +183,34 @@ On an iPad Air or an iPhone, about half an hour:
    sends it only on Wi-Fi.
 10. Turn on VoiceOver and go through
     [its list](decisions/0037-the-look-and-habits-of-ios.md#to-try-with-voiceover-on-a-real-iphone).
+
+### The app lock
+
+About ten minutes, on an iPhone with Face ID, and on a device with Touch ID if
+there is one:
+
+1. In **Settings › This phone › App lock**, turn on **Ask to unlock the app**.
+   iOS asks whether the app may use Face ID, in the phone's language. Allow it,
+   and choose **At once**.
+2. Close the app and open it again. It opens with your face or finger, with no
+   other tap.
+3. Do it again with your face covered, or with another finger. The app stays
+   locked, and iOS offers the passcode. Cancel, go to the home screen and come
+   back: it asks again by itself, and the passcode opens it.
+4. Open the app switcher from the app, slowly and quickly. It shows only the
+   app's mark, never the family's screens, not even for a moment.
+5. Pull down Control Centre and close it: the app doesn't ask.
+6. Take a photo for a chat with the camera: the app doesn't ask afterwards.
+7. Start a new event, open the time wheels, go to the home screen and come back.
+   The lock covers the wheels, and they are still there once it opens.
+8. With VoiceOver on and the app locked, swipe through the screen: it reads only
+   the lock screen.
+9. In the phone's settings, turn Face ID off for the app: it then asks for the
+   passcode.
+10. Lock the app while it shares your location and walk a little: the family
+    still sees you move.
+11. Turn off the phone's passcode: the app stays locked and says why. Set the
+    passcode again.
 
 Write what you find in a Task, with the device and its iOS version.
 

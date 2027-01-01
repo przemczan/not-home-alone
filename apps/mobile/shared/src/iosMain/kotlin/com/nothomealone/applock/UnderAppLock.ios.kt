@@ -2,6 +2,6 @@ package com.nothomealone.applock
 
 import androidx.compose.runtime.Composable
 
-/** The iPhone app has no app lock yet, so nothing covers its windows. */
+/** Nothing to hide: Compose draws panels inside the app's own window here, and [AppLockWindow] lies over that. */
 @Composable
 internal actual fun HideWindowUnderAppLock() = Unit

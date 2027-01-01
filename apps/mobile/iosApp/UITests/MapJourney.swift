@@ -17,6 +17,8 @@ struct MapJourney {
         await robot.part("A place in the maps app", openPlaceInMaps)
         await robot.part("Check-ins", checkIn)
         await robot.part("The dark map", drawInDark)
+        // Also when that part stopped halfway: the phone keeps the theme, and later tests follow the phone's look.
+        await robot.part("The automatic theme again", robot.followPhoneTheme)
     }
 
     /// Opens the map and gives it time to draw, which nothing but a screenshot can tell.
