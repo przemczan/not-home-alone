@@ -77,8 +77,8 @@ import org.jetbrains.compose.resources.stringResource
 /** Where the page's fade behind the dock is fully the page's colour, from its top. */
 private const val FADE_SOLID_FROM = 0.62f
 
-/** Where the page's fade behind the header over full-screen content stops being solid, from its top. */
-private const val HEADER_SOLID_TO = 0.6f
+/** How far the page fades out under the header over full-screen content. The header itself is on solid colour. */
+private val HeaderFade = NhaSpacing.space4
 
 /** The dot before a header's status line. The words always say what it means too. */
 enum class StatusDot {
@@ -155,7 +155,10 @@ fun ScreenLayout(
                 Column(
                     modifier =
                         if (fullScreen) {
-                            Modifier.onSizeChanged { state.headerHeight = it.height }.fadeBehindHeader(colors.page)
+                            Modifier
+                                .onSizeChanged { state.headerHeight = it.height }
+                                .fadeBelowHeader(colors.page)
+                                .padding(bottom = HeaderFade)
                         } else {
                             Modifier
                         },
@@ -195,9 +198,21 @@ private class DockClearance(
     override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = NhaSpacing.space0
 }
 
-/** Keeps the header readable over full-screen content, which shows more and more towards its lower edge. */
-private fun Modifier.fadeBehindHeader(page: Color): Modifier =
-    drawBehind { drawRect(Brush.verticalGradient(HEADER_SOLID_TO to page, 1f to page.copy(alpha = 0f))) }
+/**
+ * Keeps the whole header readable over full-screen content, however many lines its status takes: who sees the member's
+ * location must never have streets run through it. The content shows through only in the [HeaderFade] below.
+ */
+private fun Modifier.fadeBelowHeader(page: Color): Modifier =
+    drawBehind {
+        drawRect(
+            Brush.verticalGradient(
+                0f to page,
+                1f to page.copy(alpha = 0f),
+                startY = size.height - HeaderFade.toPx(),
+                endY = size.height,
+            ),
+        )
+    }
 
 /** Fades the list into the page behind the dock, so rows don't show around it. */
 private fun Modifier.fadeBehindDock(

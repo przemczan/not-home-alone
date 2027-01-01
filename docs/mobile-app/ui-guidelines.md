@@ -133,6 +133,9 @@ draws them on a working phone,
 - **Order of options:** the most used as tiles, up to four in a row or six in
   two rows of three. Then filters as chips, then rows with an icon, then
   Delete. A row that opens a choice shows the current value at its end.
+- **Options about different things** are grouped under small titles, such as
+  Sharing, Places and reminders, and Map. What is about all of them, such as
+  the location switch, comes before the first title.
 - **What to show first:** if a screen has more than about four options, show
   what most people use every day and put the rest in the options.
 - **Forms** start with the fields most entries need, five at most. The others
@@ -163,6 +166,9 @@ draws them on a working phone,
 
 - The map fills the screen behind the header and the dock. It is what people
   came for, so everything else gives way to it.
+- The page's colour stays solid behind the whole header, the status line
+  included, in one line or two. It fades out only below it, as what the line
+  says, such as who sees you, must always be readable.
 - The panel above the dock's row has three views:
   1. **Folded**, how it opens: one line, at most 60 dp plus the handle. The
      dates of a history may take two lines. At least 70% of the screen is map.

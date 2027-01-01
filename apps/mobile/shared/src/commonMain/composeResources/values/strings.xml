@@ -4868,6 +4868,7 @@
   <string name="location_phone_your_location_on_nobody">Location on · nobody sees you</string>
   <string name="location_phone_your_location_outside_family">Outside the family</string>
   <string name="location_phone_your_location_paused_until">Your location is paused until %1$s</string>
+  <string name="location_phone_your_location_places_and_reminders">Places and reminders</string>
   <plurals name="location_phone_your_location_still_sends_both">
     <item quantity="one">Your phone still sends for %1$d reminder and integrations.</item>
     <item quantity="other">Your phone still sends for %1$d reminders and integrations.</item>

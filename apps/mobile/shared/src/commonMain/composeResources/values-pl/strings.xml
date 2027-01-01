@@ -5162,6 +5162,7 @@
   <string name="location_phone_your_location_on_nobody">Lokalizacja włączona · nikt cię nie widzi</string>
   <string name="location_phone_your_location_outside_family">Poza rodziną</string>
   <string name="location_phone_your_location_paused_until">Twoja lokalizacja jest wstrzymana do %1$s</string>
+  <string name="location_phone_your_location_places_and_reminders">Miejsca i przypomnienia</string>
   <plurals name="location_phone_your_location_still_sends_both">
     <item quantity="one">Telefon nadal wysyła lokalizację do %1$d przypomnienia i dla integracji.</item>
     <item quantity="few">Telefon nadal wysyła lokalizację do %1$d przypomnień i dla integracji.</item>

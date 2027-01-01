@@ -35,11 +35,14 @@ import com.nothomealone.resources.location_phone_family_map_your_history
 import com.nothomealone.resources.location_phone_sharing_choose_others
 import com.nothomealone.resources.location_phone_sharing_parents_always_see
 import com.nothomealone.resources.location_phone_sharing_parents_see
+import com.nothomealone.resources.location_phone_your_location_places_and_reminders
 import com.nothomealone.resources.location_sharing_load_failed
 import com.nothomealone.resources.location_sharing_status_view_only
 import com.nothomealone.resources.location_sharing_status_view_only_body
 import com.nothomealone.resources.location_states_paused_until
+import com.nothomealone.resources.location_tabs_map
 import com.nothomealone.resources.location_tabs_reminders
+import com.nothomealone.resources.location_tabs_sharing
 import com.nothomealone.resources.location_your_location_check_ins_go_to
 import com.nothomealone.resources.location_your_location_check_ins_nobody
 import com.nothomealone.resources.location_your_location_history_kept
@@ -113,11 +116,12 @@ internal class YourConnections(
 )
 
 /**
- * The map's options, under the dock's dots: the member's own sharing, On, Paused or Off, who sees them and what
- * [connections] know, then their history, the family's [placeCount] places, their [reminders], whom their check-ins go to, and the map's own views. On and
- * Off are done at once and [onClose] the panel. A Child without control reads that a parent decides, and chooses here about the other Children; a
- * member with view only gets no control of what they don't share. With the one location [switch] it is about every use of
- * their location, and what integrations may know is chosen under "Who sees you".
+ * The map's options, under the dock's dots. First On, Paused or Off, then in groups: Sharing, with who sees the member,
+ * what [connections] know, whom their check-ins go to and their history; the family's [placeCount] places and the
+ * member's [reminders]; and the map's own views. On and Off are done at once and [onClose] the panel. A Child without
+ * control reads that a parent decides, and chooses here about the other Children; a member with view only gets no
+ * control of what they don't share. With the one location [switch] it is about every use of their location, and what
+ * integrations may know is chosen under "Who sees you".
  */
 @Composable
 internal fun yourLocationPanel(
@@ -150,14 +154,7 @@ internal fun yourLocationPanel(
                 PartLoading()
             }
         }
-        if (sharing != null) {
-            OptionRow(
-                text = stringResource(Res.string.location_phone_family_map_your_history),
-                icon = Res.drawable.ic_history,
-                value = historyKept(sharing.settings.historyDays),
-                onClick = closeThen { links.onHistory(sharing.me.id) },
-            )
-        }
+        PanelLabel(stringResource(Res.string.location_phone_your_location_places_and_reminders))
         OptionRow(
             text = stringResource(Res.string.location_phone_family_map_places_and_alerts),
             icon = Res.drawable.ic_map_pin,
@@ -175,7 +172,7 @@ internal fun yourLocationPanel(
                     ?.toString(),
             onClick = closeThen(links.onReminders),
         )
-        if (sharing?.canEdit == true) CheckInsRow(sharing, closeThen(links.onCheckInsGoTo))
+        PanelLabel(stringResource(Res.string.location_tabs_map))
         OptionRow(
             text = stringResource(Res.string.location_map_controls_show_everyone),
             icon = Res.drawable.ic_users,
@@ -219,27 +216,32 @@ private fun YourSharingControls(
 ) {
     if (!sharing.canEdit) {
         PanelText(stringResource(Res.string.location_sharing_status_view_only_body))
-        if (!sharing.hasSwitch) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
+        SharingGroup(sharing, links) {
+            if (!sharing.hasSwitch) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
+        }
         return
     }
     if (sharing.childWithoutControl) {
-        ParentsRow(sharing.parents)
+        // Null from a server older than the one switch.
+        val integrationsInSettings = sharing.settings.location != null
+        // The choices under it have labels of their own.
+        SharingGroup(sharing, links) {
+            ParentsRow(sharing.parents)
+            if (!integrationsInSettings) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
+        }
         if (sharing.choosable.isNotEmpty()) {
             PanelLabel(stringResource(Res.string.location_phone_sharing_choose_others))
             WhoSeesRows(sharing, busy, timeZone, actions)
         }
-        // Null from a server older than the one switch.
-        if (sharing.settings.location != null) {
-            IntegrationsDecidedByParent(connections.uiState)
-        } else {
-            ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
-        }
+        if (integrationsInSettings) IntegrationsDecidedByParent(connections.uiState)
         return
     }
     if (switch != null) {
         SwitchControls(sharing, switch, busy, actions, links)
-        WhoSeesYouRow(sharing, links)
-        if (switch.mayTurnOn) ShareForAWhileRow(closeThen(links.onShareForAWhile))
+        SharingGroup(sharing, links) {
+            WhoSeesYouRow(sharing, links)
+            if (switch.mayTurnOn) ShareForAWhileRow(closeThen(links.onShareForAWhile))
+        }
         return
     }
     val dock = LocalDockState.current
@@ -270,9 +272,29 @@ private fun YourSharingControls(
     // So does what connections know; once it goes on without sharing, the switch that ends it is at hand.
     val goingOn = rememberConnectionsGoingOn(connections.uiState).takeIf { sharing.mode != YourLocationMode.On }
     if (goingOn != null) ConnectionsGoingOnSwitch(goingOn, connections.uiState, connections.means, connections.actions)
-    WhoSeesYouRow(sharing, links)
-    if (goingOn == null) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
-    ShareForAWhileRow(closeThen(links.onShareForAWhile))
+    SharingGroup(sharing, links) {
+        WhoSeesYouRow(sharing, links)
+        if (goingOn == null) ConnectionsRow(connections.uiState, closeThen(links.onConnectionsKnow))
+        ShareForAWhileRow(closeThen(links.onShareForAWhile))
+    }
+}
+
+/** What others may see of the member: [whoSees], which differs by who they are, then their check-ins and their history. */
+@Composable
+private fun SharingGroup(
+    sharing: YourSharing,
+    links: YourLocationLinks,
+    whoSees: @Composable () -> Unit,
+) {
+    PanelLabel(stringResource(Res.string.location_tabs_sharing))
+    whoSees()
+    if (sharing.canEdit) CheckInsRow(sharing, closeThen(links.onCheckInsGoTo))
+    OptionRow(
+        text = stringResource(Res.string.location_phone_family_map_your_history),
+        icon = Res.drawable.ic_history,
+        value = historyKept(sharing.settings.historyDays),
+        onClick = closeThen { links.onHistory(sharing.me.id) },
+    )
 }
 
 @Composable
