@@ -8,7 +8,10 @@ import { buildTestApp, type TestApp } from "../../test-support/test-app.ts";
 import { ASSET_LINKS_PATH, assetLinkStatements } from "./asset-links.ts";
 
 const releaseStatement = {
-  relation: ["delegate_permission/common.get_login_creds"],
+  relation: [
+    "delegate_permission/common.handle_all_urls",
+    "delegate_permission/common.get_login_creds",
+  ],
   target: {
     namespace: "android_app",
     package_name: "com.notnullsoft.nothomealone",
@@ -47,6 +50,7 @@ describe("assetLinkStatements", () => {
       "com.notnullsoft.nothomealone",
       debugPackage,
     ]);
+    expect(statements[1]?.relation).toEqual(releaseStatement.relation);
   });
 });
 

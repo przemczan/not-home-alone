@@ -6,7 +6,8 @@ of the Custom Tab. The browser flows stay as they are, and the app falls back
 to them whenever native passkeys can't work.
 
 - **Status:** agreed, 2026-12-19, for the Initiative "Native passkeys on
-  Android with Credential Manager".
+  Android with Credential Manager". Corrected 2027-01-02: the asset links
+  grant `handle_all_urls` as well as `get_login_creds`.
 
 ## Context
 
@@ -21,11 +22,25 @@ Tab and returns a one-time code on the app's own scheme
 
 Android's Credential Manager lets an app use a site's passkeys only when the
 site says so: it fetches `https://<rp-id>/.well-known/assetlinks.json` and
-looks for a statement with `delegate_permission/common.get_login_creds` naming
-the app's package and signing certificate. The passkey's answer then carries
-the origin `android:apk-key-hash:<base64url SHA-256 of the certificate>`
-instead of the site's. The app keeps no cookies, so the browser's WebAuthn
-cookie that names a ceremony's challenge doesn't reach it either.
+looks for a statement naming the app's package and signing certificate.
+[Google's passkey setup](https://developer.android.com/identity/credential-manager/prerequisites)
+asks that statement for two relations,
+`delegate_permission/common.handle_all_urls` and
+`delegate_permission/common.get_login_creds`. The passkey's answer then
+carries the origin
+`android:apk-key-hash:<base64url SHA-256 of the certificate>` instead of the
+site's. The app keeps no cookies, so the browser's WebAuthn cookie that names a
+ceremony's challenge doesn't reach it either.
+
+This decision first took `get_login_creds` alone to be enough. On 2027-01-02
+the release app 0.14.0 on a Pixel 10a with Android 17, against a server on
+1.32.0, showed the passkey, and once it was picked Google Play services
+refused it with `[50152] RP ID cannot be validated.` The app got a
+`TYPE_GET_PUBLIC_KEY_CREDENTIAL_DOM_EXCEPTION` with `TYPE_DATA_ERROR` and fell
+back to the browser. Google's Digital Asset Links API read the file, and the
+APK on GitHub has the certificate it names, so the missing `handle_all_urls`
+is the most likely cause. It isn't proven until a passkey works on a phone
+against a server that grants both.
 
 Families run their own servers, many on a LAN or over Tailscale only, and
 each server must decide for itself which apps it trusts.
@@ -50,8 +65,11 @@ each server must decide for itself which apps it trusts.
   (`NODE_ENV=production`) trusts only the release build: the debug key is
   public, so any app could be signed with it.
 - **`/.well-known/assetlinks.json`:** every server answers it, signed out and
-  whether or not it serves the web app, with one `get_login_creds` statement
-  per trusted build and its fingerprint as uppercase, colon-separated hex. The
+  whether or not it serves the web app, with one statement per trusted
+  build, granting both `handle_all_urls` and `get_login_creds` and giving the
+  build's fingerprint as uppercase, colon-separated hex. `handle_all_urls`
+  doesn't by itself make the app open the server's web links: that also needs a
+  verified intent filter in the app's manifest, which it doesn't have. The
   proxy examples in `deploy/proxy/` pass every path through, this one too,
   which `scripts/install/proxy-examples.test.ts` checks.
 - **Origins:** the WebAuthn verifier accepts the trusted builds'

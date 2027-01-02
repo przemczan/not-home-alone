@@ -4,8 +4,14 @@ import type { FastifyInstance } from "fastify";
 /** Where Android looks for the apps a site trusts with its sign-in credentials. */
 export const ASSET_LINKS_PATH = "/.well-known/assetlinks.json";
 
-/** Lets an app use the site's passkeys and passwords through Credential Manager. */
-const GET_LOGIN_CREDS = "delegate_permission/common.get_login_creds";
+/**
+ * What a site grants an app that uses its passkeys. Google's passkey setup asks for both:
+ * https://developer.android.com/identity/credential-manager/prerequisites
+ */
+const PASSKEY_RELATIONS: readonly string[] = [
+  "delegate_permission/common.handle_all_urls",
+  "delegate_permission/common.get_login_creds",
+];
 
 /** One Digital Asset Links statement: the site trusts an Android app with its sign-in credentials. */
 export interface AssetLinkStatement {
@@ -20,7 +26,7 @@ export interface AssetLinkStatement {
 /** The statements naming each of the app's trusted Android builds. */
 export function assetLinkStatements(apps: readonly AndroidApp[]): AssetLinkStatement[] {
   return apps.map((app) => ({
-    relation: [GET_LOGIN_CREDS],
+    relation: PASSKEY_RELATIONS,
     target: {
       namespace: "android_app",
       package_name: app.packageName,
