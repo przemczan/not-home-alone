@@ -648,4 +648,51 @@ describe("the child-location-off reminder", () => {
     await advance(family, 121);
     expect(await locationOffNotices(family, parent)).toEqual([]);
   });
+
+  it("tells the Parents of a phone silent since before a Parent took control back", async () => {
+    const family = await reminderFamily();
+    const { parent, otherParent, child, childApp } = family;
+    await expectStatus(call(family, parent, calls.setControl(child.member.id, true)), 204);
+    await upload(family, childApp, [fix(family, 0)]);
+
+    await advance(family, 60);
+    await expectStatus(call(family, parent, calls.setControl(child.member.id, false)), 204);
+    await advance(family, 59);
+    expect(await locationOffNotices(family, parent)).toEqual([]);
+
+    await advance(family, 2);
+    for (const viewer of [parent, otherParent]) {
+      expect(await locationOffNotices(family, viewer)).toHaveLength(1);
+    }
+  });
+
+  it("tells nobody when the location was off already as a Parent took control back", async () => {
+    const family = await reminderFamily();
+    const { parent, child, childApp } = family;
+    await expectStatus(call(family, parent, calls.setControl(child.member.id, true)), 204);
+    await upload(family, childApp, [fix(family, 0)]);
+
+    await advance(family, 121);
+    await expectStatus(call(family, parent, calls.setControl(child.member.id, false)), 204);
+    await advance(family, 2);
+
+    expect(await locationOffNotices(family, parent)).toEqual([]);
+    expect((await memberOnMap(family, parent, child))?.state).toBe("location-off");
+  });
+
+  it("keeps a reminder that is due but not sent yet when the family is settled", async () => {
+    const family = await reminderFamily();
+    const { parent, child, childApp } = family;
+    await upload(family, childApp, [fix(family, 0)]);
+
+    family.clock.advance({ minutes: 121 });
+    family.definition.permissionChanged?.({
+      tx: family.database.db,
+      familyId: family.familyId,
+      memberId: child.member.id,
+    });
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(await locationOffNotices(family, parent)).toHaveLength(1);
+  });
 });

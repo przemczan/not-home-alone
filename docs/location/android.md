@@ -38,8 +38,9 @@ location for my own reminders" is on and a reminder about themselves is set
   first opens the app with sharing set), when a pause ends, on
   `BOOT_COMPLETED` and on `MY_PACKAGE_REPLACED`; the last two need background
   permission. The app checks again each time it comes back to the
-  foreground: sharing switched on on another device tells the phone nothing,
-  as no live event or push reaches the member's own phone for it.
+  foreground, and when the live event `location.own-location-changed` tells
+  it, while open, that the member's location was changed on another device.
+  No push makes a closed app check.
 - **When a pause ends:** the phone learns the end when the member pauses on
   it, and from `GET /api/v1/location/sharing` whenever a check finds sharing
   paused, as after an upload's answer saying `paused`, which doesn't carry

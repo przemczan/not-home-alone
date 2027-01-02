@@ -256,6 +256,8 @@ phone by push ([notifications 0008](../notifications/decisions/0008-mobile-app-p
   rests sends nothing until it moves and says so with its position, so after
   such a position the wait is 24 hours
   ([mobile 0038](../mobile-app/decisions/0038-sharing-this-phones-location-on-ios.md)).
+  When a Parent takes control back, the wait counts from the Child's newest
+  position. A location that is off already by then is only shown on the map.
 - **`home-or-away`** keeps the name it had before
   [places for connections](../integrations/home-assistant.md#places-for-connections),
   as each member's notification settings are stored by it.

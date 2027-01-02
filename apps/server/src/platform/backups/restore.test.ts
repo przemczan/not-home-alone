@@ -12,7 +12,6 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { Readable } from "node:stream";
 import BetterSqlite3 from "better-sqlite3";
@@ -20,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createServerCommands, type ServerCommands } from "../../server-commands.ts";
 import { FakeClock } from "../../test-support/fake-clock.ts";
 import { FakePushSender } from "../../test-support/fake-push-sender.ts";
+import { memoryFolder } from "../../test-support/memory-folder.ts";
 import { readTar } from "../../test-support/read-tar.ts";
 import { migrationsFolder, silentLogger } from "../../test-support/test-app.ts";
 import { loadConfig } from "../config.ts";
@@ -57,7 +57,8 @@ let familyId: string;
 let commands: ServerCommands;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "nothomealone-restore-"));
+  // A restore syncs the disk dozens of times, so on a busy disk these tests would time out.
+  root = await mkdtemp(join(memoryFolder(), "nothomealone-restore-"));
   dataDir = join(root, "data");
   paths = dataPaths(dataDir);
   ensureDataFolders(paths);
@@ -572,7 +573,7 @@ describe("restoring with the files in a files folder other than the data folder"
 });
 
 describe("restoring the oldest snapshot kept", () => {
-  /** Each snapshot waits for the disk many times, so the pools are filled to a count this low. */
+  /** Fewer snapshots than the defaults keep, to fill the pools quickly. */
   const KEPT = 2;
 
   function serviceKeepingFew(): BackupService {

@@ -92,6 +92,36 @@ export class LocationOffWatch {
       this.#reminders.cancel(member.memberId);
       return;
     }
+    this.#remindWhenOff(member, sharing, family, latest, now);
+  }
+
+  /**
+   * Sets the member's reminder after a change that came from no phone, such as a Parent taking
+   * control back, so Parents are told even if the phone stays silent. While the location is already
+   * off it leaves the reminder as it is: one due now may not have been sent yet.
+   */
+  settle(
+    familyId: string,
+    member: NamedLocationMember,
+    sharing: MemberSharing,
+    family: readonly LocationMember[],
+    now: Date,
+  ): void {
+    if (!isWatchedForLocationOff(member, sharing)) return;
+    const latest = this.#positions.latestOf(familyId, member.memberId);
+    if (latest === undefined) return;
+    const phone = this.#phoneStates.find(familyId, member.memberId);
+    if (locationOffReason(latest, phone, now) !== null) return;
+    this.#remindWhenOff(member, sharing, family, latest, now);
+  }
+
+  #remindWhenOff(
+    member: NamedLocationMember,
+    sharing: MemberSharing,
+    family: readonly LocationMember[],
+    latest: Position,
+    now: Date,
+  ): void {
     this.#reminders.remindAt({
       childId: member.memberId,
       childName: member.displayName,

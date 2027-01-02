@@ -175,7 +175,7 @@ One run each, on a computer shared with other work:
 ### The two tests that failed at random
 
 - **`ShellScreenshotTest`, `3.1-just-say-it-failed`.** The field gives up its focus when the "Claude is reading it" panel opens. The test's server failed at once, so that panel was sometimes never drawn and the field kept the focus, as the recorded picture showed. The test now holds the failure back until the panel shows, as it does on a phone. This cause was read from the code; the failure itself wasn't reproduced.
-- **`restore.test.ts`.** It waits for the disk: every snapshot syncs it many times, and the test took 8. Busy CPUs slowed it from 0.45 s to 1.1 s, and six programs writing to the disk pushed it past 5 s. Its retention is now 2, so it takes fewer snapshots. Under those six writers one run took 2.0 s and another still timed out, so an extremely busy disk can still fail it.
+- **`restore.test.ts`.** It waits for the disk: every snapshot syncs it many times, and the test took 8. Busy CPUs slowed it from 0.45 s to 1.1 s, and six programs writing to the disk pushed it past 5 s. Its retention is now 2, so it takes fewer snapshots, but a busy disk still failed it on 2027-01-02. Skipping the server's own syncs saved only about a quarter of the time. Since then the file keeps its data in memory, in Linux's `/dev/shm` (`memoryFolder` in `test-support`). With six programs writing to the disk, 14 to 20 of its 28 tests timed out in each of three runs before that; after it all passed, in 0.2 s at most each (one run). It uses up to 8 MB of the 64 MB a container gives that folder.
 
 ## Noticing growth
 

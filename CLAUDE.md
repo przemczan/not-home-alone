@@ -3,6 +3,19 @@
 How to build and run the checks is in the [README](README.md#develop); the docs are in
 [docs](docs/README.md).
 
+## Module maps
+
+A `MAP.md` says what a part of the code owns, what it talks to and its traps. Before you change a
+part that has one, read it. Update it in the same change when what the part owns, what it talks to
+or a trap changed. These folders have one:
+
+- `apps/server/src/modules/location/`
+- `apps/server/src/platform/`
+- `apps/web/src/surfaces/location/`
+- `apps/web/src/shell/`
+- `apps/mobile/shared/src/commonMain/kotlin/com/nothomealone/`: `location/`, `shell/`, `ui/` and
+  `tasks/` (rewards included), each with the Android and iOS code of the same part
+
 ## UI of the mobile app
 
 - Before you design, build or review a screen of `apps/mobile`, read the

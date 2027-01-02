@@ -253,6 +253,7 @@ export function createLocationModule(
     ownReminderSending,
     connectionSending,
     followForConnections,
+    locationOff,
     notifications,
     transactions,
     isOn: () => platform.modules.isOn(LOCATION_MODULE_KEY),

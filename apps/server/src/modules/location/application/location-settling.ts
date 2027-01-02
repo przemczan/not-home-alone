@@ -21,6 +21,7 @@ import type { ConnectionSending } from "./connection-sending.ts";
 import type { ConnectionTrack } from "./connection-track.ts";
 import type { FamilySharing, FamilySnapshot } from "./family-sharing.ts";
 import type { FollowForConnections } from "./follow-for-connections.ts";
+import type { LocationOffWatch } from "./location-off.ts";
 import type { OwnReminderSending } from "./own-reminder-sending.ts";
 import type { OwnTrack } from "./own-track.ts";
 
@@ -38,6 +39,7 @@ export interface LocationSettlingDependencies {
   readonly ownReminderSending: OwnReminderSending;
   readonly connectionSending: ConnectionSending;
   readonly followForConnections: FollowForConnections;
+  readonly locationOff: Pick<LocationOffWatch, "settle">;
   readonly notifications: Pick<LocationNotifications, "connectionsNews">;
   readonly transactions: TransactionRunner;
   /** Whether Location is switched on for the family now. */
@@ -59,7 +61,8 @@ interface Settled {
 /**
  * Brings what is kept for a member's uses of location in line with their switch and choices
  * (location 0012): a track that nothing allows now is cleared, the own reminders' starts from a
- * shared position, and an older yes to connections that covers nothing now is asked about, once.
+ * shared position, a Child without control is watched for their location going off, and an older
+ * yes to connections that covers nothing now is asked about, once.
  *
  * Called after every change that may matter, and hourly for what ends by itself.
  */
@@ -90,7 +93,7 @@ export class LocationSettling {
   }
 
   #settle(familyId: string, isToSettle: (member: NamedLocationMember) => boolean): void {
-    const { sharing, transactions, clock } = this.#dependencies;
+    const { sharing, locationOff, transactions, clock } = this.#dependencies;
     transactions.run(() => {
       const now = clock.now();
       const snapshot = sharing.read(familyId);
@@ -105,6 +108,7 @@ export class LocationSettling {
         const settled: Settled = { familyId, member, sharing: memberSharing, snapshot, now };
         this.#settleOwnTrack(settled);
         this.#settleConnectionTrack(settled);
+        locationOff.settle(familyId, member, memberSharing, snapshot.members, now);
         if (this.#isToAsk(settled)) toAskIds.push(member.memberId);
       }
       this.#ask(familyId, toAskIds);
