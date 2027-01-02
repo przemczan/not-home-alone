@@ -1,0 +1,9 @@
+Nowości:
+• Keep orange for main actions, say "Add event", and give notifications two lines
+• Open the app from an invitation with the server address filled in
+• Keep the sharing status readable over the map, and group Location's options
+• Approve chores faster, and make rewards feel rewarding to a child
+• Say what each event is, and what the arrow will add
+• Never hide items still to buy, and fit more on the shopping list
+• Lock the app with Face ID, Touch ID or the passcode on iPhone
+• …
